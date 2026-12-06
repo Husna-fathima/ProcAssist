@@ -1,6 +1,5 @@
 import math
-from typing import Any, Dict, Optional, Tuple
-import httpx
+from typing import Tuple
 from openai import AsyncOpenAI, OpenAI
 
 from api.core.config import settings
@@ -16,11 +15,9 @@ class VoiceService:
     def __init__(self):
         self.openai_client = OpenAI(api_key=settings.OPENAI_API_KEY)
         self.async_openai_client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
-        self.elevenlabs_api_key = settings.ELEVENLABS_API_KEY
-        self.voice_id = "21m00Tcm4TlvDq8ikWAM"
 
     def transcribe_audio(self, audio_file) -> str:
-        """Synchronous Whisper transcription (kept for backward compatibility)."""
+        """Synchronous Whisper transcription."""
         transcript = self.openai_client.audio.transcriptions.create(
             model="whisper-1",
             file=audio_file,
@@ -55,59 +52,8 @@ class VoiceService:
             return text, 0.85
 
         avg_lp = sum(logprobs) / len(logprobs)
-        # Map avg_logprob (typically -1.5 to 0.0) into [0.0, 1.0]
         confidence = round(max(0.0, min(1.0, math.exp(avg_lp))), 3)
         return text, confidence
-
-    def text_to_speech(self, text: str) -> Optional[bytes]:
-        """Synchronous TTS (kept for backward compatibility)."""
-        if not self.elevenlabs_api_key:
-            return None
-        import requests
-
-        url = f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice_id}"
-        headers = {
-            "Accept": "audio/mpeg",
-            "Content-Type": "application/json",
-            "xi-api-key": self.elevenlabs_api_key,
-        }
-        data = {
-            "text": text,
-            "model_id": "eleven_monolingual_v1",
-            "voice_settings": {"stability": 0.5, "similarity_boost": 0.5},
-        }
-        try:
-            resp = requests.post(url, json=data, headers=headers, timeout=20)
-            resp.raise_for_status()
-            return resp.content
-        except Exception as e:
-            print(f"TTS error: {e}")
-            return None
-
-    async def atext_to_speech(self, text: str) -> Optional[bytes]:
-        """Non-blocking async ElevenLabs TTS."""
-        if not self.elevenlabs_api_key:
-            return None
-
-        url = f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice_id}"
-        headers = {
-            "Accept": "audio/mpeg",
-            "Content-Type": "application/json",
-            "xi-api-key": self.elevenlabs_api_key,
-        }
-        data = {
-            "text": text,
-            "model_id": "eleven_monolingual_v1",
-            "voice_settings": {"stability": 0.5, "similarity_boost": 0.5},
-        }
-        try:
-            async with httpx.AsyncClient(timeout=20.0) as client:
-                resp = await client.post(url, json=data, headers=headers)
-                resp.raise_for_status()
-                return resp.content
-        except Exception as e:
-            print(f"Async TTS error: {e}")
-            return None
 
 
 voice_service = VoiceService()

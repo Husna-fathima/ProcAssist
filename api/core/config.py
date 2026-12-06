@@ -7,7 +7,6 @@ load_dotenv()
 
 class Settings(BaseSettings):
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-    ELEVENLABS_API_KEY: str = os.getenv("ELEVENLABS_API_KEY", "")
     BASE_DIR: str = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     CHROMA_DB_DIR: str = os.path.join(BASE_DIR, "chroma_db")
     DATA_DIR: str = os.path.join(BASE_DIR, "data")

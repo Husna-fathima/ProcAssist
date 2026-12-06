@@ -8,7 +8,6 @@ python-dotenv
 pydantic
 python-multipart
 tiktoken
-requests
 httpx
 pytest
 pydantic-settings

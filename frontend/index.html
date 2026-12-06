@@ -4,417 +4,768 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OmniAssist AI</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>OmniAssist AI — Procurement Reconciliation Workbench</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #2563eb;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --primary: #2563eb;
             --primary-hover: #1d4ed8;
-            --bg-color: #f3f4f6;
-            --chat-bg: #ffffff;
-            --user-msg-bg: #eff6ff;
-            --bot-msg-bg: #f9fafb;
-            --text-color: #1f2937;
-            --border-color: #e5e7eb;
+            --green-bg: #f0fdf4;
+            --green-border: #bbf7d0;
+            --green-text: #166534;
+            --amber-bg: #fffbeb;
+            --amber-border: #fde68a;
+            --amber-text: #92400e;
+            --red-bg: #fef2f2;
+            --red-text: #991b1b;
         }
+
+        * { box-sizing: border-box; }
 
         body {
             font-family: 'Inter', sans-serif;
-            background-color: var(--bg-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
+            background: var(--bg);
+            color: var(--text);
             margin: 0;
-            color: var(--text-color);
+            padding: 24px;
         }
 
-        .chat-container {
-            width: 100%;
-            max-width: 600px;
-            height: 90vh;
-            background: var(--chat-bg);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
             display: flex;
             flex-direction: column;
-            border-radius: 12px;
-            overflow: hidden;
+            gap: 20px;
         }
 
-        .chat-header {
-            background: var(--chat-bg);
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header span.sub {
+            font-size: 0.85rem;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        /* Telemetry Bar */
+        .metrics-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+        }
+
+        .metric-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .metric-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        /* Input Panel */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
             padding: 20px;
-            text-align: center;
+        }
+
+        .card h2 {
+            margin: 0 0 14px 0;
+            font-size: 1.05rem;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .channel-box {
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 14px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .channel-box label {
+            font-size: 0.85rem;
             font-weight: 600;
-            font-size: 1.2rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
         }
 
-        .chat-header span {
-            color: var(--primary-color);
+        .channel-box small {
+            color: var(--muted);
+            font-size: 0.75rem;
         }
 
-        .chat-messages {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .message {
-            padding: 12px 16px;
-            border-radius: 12px;
-            max-width: 85%;
-            line-height: 1.5;
-            font-size: 0.95rem;
-            position: relative;
-        }
-
-        .user-message {
-            background: var(--user-msg-bg);
-            color: var(--primary-color);
-            align-self: flex-end;
-            border-bottom-right-radius: 2px;
-        }
-
-        .bot-message {
-            background: var(--bot-msg-bg);
-            align-self: flex-start;
-            border-bottom-left-radius: 2px;
-            border: 1px solid var(--border-color);
-        }
-
-        .input-area {
-            display: flex;
-            padding: 20px;
-            border-top: 1px solid var(--border-color);
-            background: var(--chat-bg);
-            gap: 10px;
-            align-items: center;
-        }
-
-        input[type="text"] {
-            flex: 1;
-            padding: 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            outline: none;
+        textarea, input[type="text"], input[type="email"], input[type="number"] {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
             font-family: inherit;
-            transition: border-color 0.2s;
+            font-size: 0.88rem;
         }
 
-        input[type="text"]:focus {
-            border-color: var(--primary-color);
-        }
-
-        button {
-            padding: 12px;
-            background: var(--bg-color);
-            color: var(--text-color);
-            border: 1px solid var(--border-color);
+        .btn {
+            padding: 10px 16px;
             border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text);
+            font-weight: 600;
+            font-size: 0.88rem;
             cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            transition: background 0.15s;
         }
 
-        button:hover {
-            background: #e5e7eb;
-        }
+        .btn:hover:not(:disabled) { background: #f1f5f9; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-        button.primary {
-            background: var(--primary-color);
-            color: white;
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
             border: none;
         }
 
-        button.primary:hover {
-            background: var(--primary-hover);
+        .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+        .btn-success {
+            background: #16a34a;
+            color: #fff;
+            border: none;
         }
 
-        .image-preview {
-            padding: 10px 20px;
-            background: var(--chat-bg);
-            border-top: 1px solid var(--border-color);
+        .btn-success:hover:not(:disabled) { background: #15803d; }
+
+        .preview-img {
+            max-height: 110px;
+            border-radius: 6px;
+            object-fit: contain;
+            border: 1px solid var(--border);
             display: none;
+        }
+
+        .status-banner {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .status-error { background: var(--red-bg); color: var(--red-text); border: 1px solid #fecaca; }
+        .status-success { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+        .status-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+        /* Evidence Summary */
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+        }
+
+        .evidence-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+        }
+
+        th, td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+        }
+
+        tr.row-auto { background: var(--green-bg); }
+        tr.row-flagged { background: var(--amber-bg); }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-green { background: #dcfce7; color: var(--green-text); }
+        .badge-amber { background: #fef3c7; color: var(--amber-text); }
+
+        .candidate-pill {
+            display: inline-block;
+            margin: 3px 4px 0 0;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: #fff;
+            border: 1px solid #d97706;
+            color: #92400e;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .candidate-pill:hover { background: #fef3c7; }
+
+        .inline-num {
+            width: 74px !important;
+            padding: 4px 6px !important;
+            font-size: 0.84rem !important;
+        }
+
+        .approval-bar {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
             align-items: center;
             justify-content: space-between;
-            font-size: 0.85rem;
-            color: #6b7280;
-        }
-
-        /* Typing Indicator */
-        .typing-indicator {
-            display: flex;
-            gap: 4px;
-            padding: 12px 16px;
-            background: var(--bot-msg-bg);
-            border-radius: 12px;
-            align-self: flex-start;
-            width: fit-content;
-            display: none;
-        }
-
-        .dot {
-            width: 6px;
-            height: 6px;
-            background: #9ca3af;
-            border-radius: 50%;
-            animation: bounce 1.4s infinite ease-in-out both;
-        }
-
-        .dot:nth-child(1) {
-            animation-delay: -0.32s;
-        }
-
-        .dot:nth-child(2) {
-            animation-delay: -0.16s;
-        }
-
-        @keyframes bounce {
-
-            0%,
-            80%,
-            100% {
-                transform: scale(0);
-            }
-
-            40% {
-                transform: scale(1);
-            }
         }
     </style>
 </head>
 
 <body>
-    <div class="chat-container">
-        <div class="chat-header">
-            ⚡ <span>OmniAssist AI</span>
-        </div>
-        <div class="chat-messages" id="chat-messages">
-            <div class="message bot-message">Hello! I'm OmniAssist. How can I help you today?</div>
-        </div>
-
-        <div class="typing-indicator" id="typing-indicator">
-            <div class="dot"></div>
-            <div class="dot"></div>
-            <div class="dot"></div>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>⚡ OmniAssist AI <span class="sub">Cross-Modal Procurement Reconciliation Workbench</span></h1>
+            </div>
+            <button class="btn" onclick="loadMetrics()">↻ Refresh Metrics</button>
         </div>
 
-        <div class="image-preview" id="image-preview">
-            <span id="image-name"></span>
-            <button onclick="clearImage()" style="padding: 4px 8px; font-size: 0.8rem;">Remove</button>
+        <!-- Live Telemetry Bar -->
+        <div class="metrics-bar">
+            <div class="metric-card">
+                <div class="metric-label">Total Deliveries</div>
+                <div class="metric-value" id="m-deliveries">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Pending Human Reviews</div>
+                <div class="metric-value" id="m-pending" style="color:#d97706;">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Auto-Approval Rate</div>
+                <div class="metric-value" id="m-auto-rate" style="color:#16a34a;">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Human Override Rate</div>
+                <div class="metric-value" id="m-override-rate">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Avg Latency</div>
+                <div class="metric-value" id="m-latency">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Avg Cost / Delivery</div>
+                <div class="metric-value" id="m-cost">—</div>
+            </div>
         </div>
 
-        <div class="input-area">
-            <input type="file" id="image-input" accept="image/*" style="display: none;" onchange="handleImageSelect()">
-            <button onclick="document.getElementById('image-input').click()" title="Upload Image">📎</button>
+        <div id="global-status" class="status-banner"></div>
 
-            <input type="text" id="user-input" placeholder="Type a message..." onkeypress="handleKeyPress(event)">
+        <!-- 3-Channel Input Panel -->
+        <div class="card">
+            <h2>1. Submit Delivery Evidence (Photo + Voice + Follow-up Text)</h2>
+            <div class="input-grid">
+                <div class="channel-box">
+                    <label for="image-input">Delivery Note Photo (Required)</label>
+                    <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp" onchange="previewImage()">
+                    <small>JPEG, PNG, or WebP (max 10 MB)</small>
+                    <img id="image-preview" class="preview-img" alt="Delivery note preview">
+                </div>
 
-            <button onclick="toggleRecording()" id="record-btn" title="Voice Input">🎤</button>
-            <button class="primary" onclick="sendMessage()">Send</button>
+                <div class="channel-box">
+                    <label for="audio-input">Site Engineer Voice Note (Optional)</label>
+                    <input type="file" id="audio-input" accept=".wav,.mp3,.m4a,.ogg,.webm,audio/*" onchange="previewAudio()">
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <button type="button" class="btn" id="record-btn" onclick="toggleRecording()">🎤 Record Mic</button>
+                        <small id="audio-status">Upload WAV/MP3 or record</small>
+                    </div>
+                    <audio id="audio-preview" controls style="width:100%; display:none; height:32px;"></audio>
+                </div>
+
+                <div class="channel-box">
+                    <label for="followup-input">Follow-up Text Instruction (Optional)</label>
+                    <textarea id="followup-input" rows="3" placeholder="e.g., Use new unit price from yesterday."></textarea>
+                    <small>Applied alongside voice note during cross-modal linking.</small>
+                </div>
+            </div>
+
+            <div style="margin-top:16px; display:flex; gap:12px; align-items:center;">
+                <button class="btn btn-primary" id="reconcile-btn" onclick="runReconciliation()">▶ Run Cross-Modal Reconciliation</button>
+                <span id="processing-label" style="font-size:0.85rem; color:var(--muted); display:none;">Running Vision + Whisper ASR + RAG in parallel...</span>
+            </div>
+        </div>
+
+        <!-- Diff-Highlighted Reconciliation Table -->
+        <div class="card" id="results-card" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+                <h2 style="margin:0;">2. Reconciliation Review — <span id="res-session-id"></span></h2>
+                <span id="res-summary-badge" class="badge"></span>
+            </div>
+
+            <div class="evidence-grid">
+                <div class="evidence-box">
+                    <strong>Document & Vendor</strong><br>
+                    <span id="res-vendor">—</span><br>
+                    <small id="res-doc-num" style="color:var(--muted);"></small>
+                </div>
+                <div class="evidence-box">
+                    <strong>Whisper Transcript</strong><br>
+                    <span id="res-transcript">—</span>
+                </div>
+                <div class="evidence-box">
+                    <strong>Policy Citations & Telemetry</strong><br>
+                    <span id="res-citations">—</span><br>
+                    <small id="res-latency" style="color:var(--muted);"></small>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Row / SKU</th>
+                            <th>Ordered</th>
+                            <th>Doc Delivered</th>
+                            <th>Site / Voice</th>
+                            <th>Damaged (Units / Pallets)</th>
+                            <th>Accepted</th>
+                            <th>Unit Price (Inv / Policy / Final)</th>
+                            <th>Line Total</th>
+                            <th>Status & Flag Reasons</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reconcile-tbody"></tbody>
+                </table>
+            </div>
+
+            <div class="approval-bar">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <input type="text" id="supervisor-name" value="Supervisor" placeholder="Supervisor Name" style="width:150px;">
+                    <input type="password" id="supervisor-key" placeholder="Supervisor Key (if set)" style="width:165px;">
+                    <label style="font-size:0.85rem; display:flex; align-items:center; gap:6px;">
+                        <input type="checkbox" id="send-email-chk" onchange="toggleEmailInput()"> Send Supplier Discrepancy Email
+                    </label>
+                    <input type="email" id="supplier-email" placeholder="supplier@example.com" style="width:210px; display:none;">
+                </div>
+                <button class="btn btn-success" id="approve-btn" onclick="approveAndCommit()">✔ 1-Click Approve & Commit GRN</button>
+            </div>
+        </div>
+
+        <!-- Delivery History & Audit Trail -->
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h2 style="margin:0;">3. Recent Deliveries & Audit Trail</h2>
+                <button class="btn" onclick="loadHistory()">↻ Refresh History</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Session ID</th>
+                            <th>Document / Vendor</th>
+                            <th>Auto / Flagged</th>
+                            <th>Status / GRN</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody"></tbody>
+                </table>
+            </div>
+            <div id="audit-panel" style="margin-top:14px; display:none; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px;">
+                <strong>Immutable Audit Log (<span id="audit-session-id"></span>)</strong>
+                <ul id="audit-list" style="margin:8px 0 0 18px; padding:0; font-size:0.82rem;"></ul>
+            </div>
         </div>
     </div>
 
     <script>
-        let mediaRecorder;
+        const API_BASE = window.API_BASE_URL || '';
+        let currentResult = null;
+        let recordedAudioBlob = null;
+        let mediaRecorder = null;
         let audioChunks = [];
         let isRecording = false;
-        let selectedImage = null;
 
-        const chatMessages = document.getElementById('chat-messages');
-        const typingIndicator = document.getElementById('typing-indicator');
-
-        function scrollToBottom() {
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+        function showBanner(msg, type = 'info') {
+            const el = document.getElementById('global-status');
+            el.textContent = msg;
+            el.className = `status-banner status-${type}`;
+            el.style.display = 'block';
         }
 
-        function showTyping() {
-            typingIndicator.style.display = 'flex';
-            scrollToBottom();
+        function hideBanner() {
+            document.getElementById('global-status').style.display = 'none';
         }
 
-        function hideTyping() {
-            typingIndicator.style.display = 'none';
-        }
-
-        function handleImageSelect() {
-            const fileInput = document.getElementById('image-input');
-            if (fileInput.files && fileInput.files[0]) {
-                selectedImage = fileInput.files[0];
-                document.getElementById('image-name').textContent = "Image: " + selectedImage.name;
-                document.getElementById('image-preview').style.display = 'flex';
+        async function loadMetrics() {
+            try {
+                const res = await fetch(`${API_BASE}/api/metrics`);
+                if (!res.ok) throw new Error('Failed to load metrics');
+                const m = await res.json();
+                document.getElementById('m-deliveries').textContent = m.total_deliveries ?? 0;
+                document.getElementById('m-pending').textContent = m.pending_human_reviews ?? 0;
+                document.getElementById('m-auto-rate').textContent = `${m.auto_approval_rate_pct ?? 0}%`;
+                document.getElementById('m-override-rate').textContent = `${m.human_override_rate_pct ?? 0}%`;
+                document.getElementById('m-latency').textContent = `${m.avg_latency_ms ?? 0} ms`;
+                document.getElementById('m-cost').textContent = `$${(m.avg_cost_per_delivery_usd ?? 0).toFixed(4)}`;
+            } catch (e) {
+                console.error(e);
             }
         }
 
-        function clearImage() {
-            selectedImage = null;
-            document.getElementById('image-input').value = '';
-            document.getElementById('image-preview').style.display = 'none';
+        function previewImage() {
+            const file = document.getElementById('image-input').files[0];
+            const img = document.getElementById('image-preview');
+            if (!file) { img.style.display = 'none'; return; }
+            if (file.size > 10 * 1024 * 1024) {
+                showBanner('Image exceeds 10 MB limit.', 'error');
+                document.getElementById('image-input').value = '';
+                return;
+            }
+            img.src = URL.createObjectURL(file);
+            img.style.display = 'block';
+        }
+
+        function previewAudio() {
+            const file = document.getElementById('audio-input').files[0];
+            const player = document.getElementById('audio-preview');
+            if (!file) { player.style.display = 'none'; return; }
+            if (file.size > 25 * 1024 * 1024) {
+                showBanner('Audio exceeds 25 MB limit.', 'error');
+                document.getElementById('audio-input').value = '';
+                return;
+            }
+            recordedAudioBlob = null;
+            player.src = URL.createObjectURL(file);
+            player.style.display = 'block';
+            document.getElementById('audio-status').textContent = file.name;
         }
 
         async function toggleRecording() {
-            const recordBtn = document.getElementById('record-btn');
-
+            const btn = document.getElementById('record-btn');
             if (!isRecording) {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                     mediaRecorder = new MediaRecorder(stream);
                     audioChunks = [];
-
-                    mediaRecorder.ondataavailable = event => {
-                        audioChunks.push(event.data);
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        recordedAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const player = document.getElementById('audio-preview');
+                        player.src = URL.createObjectURL(recordedAudioBlob);
+                        player.style.display = 'block';
+                        document.getElementById('audio-input').value = '';
+                        document.getElementById('audio-status').textContent = 'Recorded mic clip';
                     };
-
-                    mediaRecorder.onstop = async () => {
-                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-                        await sendAudio(audioBlob);
-                    };
-
                     mediaRecorder.start();
                     isRecording = true;
-                    recordBtn.textContent = "⏹️";
-                    recordBtn.style.color = "red";
+                    btn.textContent = '⏹ Stop';
                 } catch (err) {
-                    console.error("Error accessing microphone:", err);
-                    alert("Could not access microphone.");
+                    showBanner('Microphone access denied or unavailable.', 'error');
                 }
             } else {
                 mediaRecorder.stop();
                 isRecording = false;
-                recordBtn.textContent = "🎤";
-                recordBtn.style.color = "inherit";
+                btn.textContent = '🎤 Record Mic';
             }
         }
 
-        async function sendAudio(audioBlob) {
-            addMessage("🎤 Sending audio...", 'user-message');
-            showTyping();
+        function toggleEmailInput() {
+            const chk = document.getElementById('send-email-chk').checked;
+            document.getElementById('supplier-email').style.display = chk ? 'inline-block' : 'none';
+        }
+
+        async function runReconciliation() {
+            hideBanner();
+            const imageFile = document.getElementById('image-input').files[0];
+            if (!imageFile) {
+                showBanner('Please upload a Delivery Note image first.', 'error');
+                return;
+            }
 
             const formData = new FormData();
-            formData.append("file", audioBlob, "recording.wav");
-
-            if (selectedImage) {
-                formData.append("image", selectedImage);
-                clearImage();
+            formData.append('image', imageFile);
+            const audioFile = document.getElementById('audio-input').files[0];
+            if (audioFile) {
+                formData.append('audio', audioFile, audioFile.name);
+            } else if (recordedAudioBlob) {
+                formData.append('audio', recordedAudioBlob, 'recording.webm');
             }
+            formData.append('follow_up_text', document.getElementById('followup-input').value.trim());
+
+            const btn = document.getElementById('reconcile-btn');
+            const proc = document.getElementById('processing-label');
+            btn.disabled = true;
+            proc.style.display = 'inline';
 
             try {
-                const response = await fetch('http://localhost:8000/api/chat/voice', {
-                    method: 'POST',
-                    body: formData
-                });
-                const data = await response.json();
-
-                hideTyping();
-
-                if (data.transcription) {
-                    // Ideally replace the "Sending audio..." message, but appending is fine for now
-                }
-
-                addMessage(data.response, 'bot-message');
-
-                if (data.audio) {
-                    const audio = new Audio("data:audio/mpeg;base64," + data.audio);
-                    audio.play();
-                }
-
-            } catch (error) {
-                hideTyping();
-                addMessage("Error processing voice query.", 'bot-message');
-                console.error(error);
+                const res = await fetch(`${API_BASE}/api/reconcile`, { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Reconciliation failed');
+                currentResult = data;
+                renderResult(data);
+                await loadMetrics();
+            } catch (err) {
+                showBanner(`Error: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                proc.style.display = 'none';
             }
         }
 
-        async function sendMessage() {
-            const inputField = document.getElementById('user-input');
-            const message = inputField.value.trim();
-
-            if (!message && !selectedImage) return;
-
-            addMessage(message, 'user-message');
-            if (selectedImage) {
-                addMessage(`[Image Uploaded]`, 'user-message');
-            }
-
-            inputField.value = '';
-
-            let payload = { message: message };
-
-            if (selectedImage) {
-                const reader = new FileReader();
-                reader.readAsDataURL(selectedImage);
-                reader.onload = async () => {
-                    const base64Image = reader.result.split(',')[1];
-                    payload.image = base64Image;
-                    clearImage();
-                    await streamResponse(payload);
-                };
-            } else {
-                await streamResponse(payload);
-            }
+        function setCandidateQty(rowId, val) {
+            const inp = document.getElementById(`qty-${rowId}`);
+            if (inp) inp.value = val;
         }
 
-        async function streamResponse(payload) {
-            showTyping();
+        function renderResult(data) {
+            document.getElementById('results-card').style.display = 'block';
+            document.getElementById('res-session-id').textContent = data.session_id;
+            document.getElementById('res-vendor').textContent = data.vendor_name || 'Unknown Vendor';
+            document.getElementById('res-doc-num').textContent = `Doc: ${data.document_number || 'N/A'} | Currency: ${data.currency}`;
+            document.getElementById('res-transcript').textContent = data.transcript || '(No voice note provided)';
+            document.getElementById('res-citations').textContent = (data.policy_citations || []).join(', ') || 'None';
+            const lat = data.stage_latencies_ms || {};
+            document.getElementById('res-latency').textContent =
+                `Total: ${lat.total_ms || 0} ms (Vision ${lat.vision_ms || 0} / ASR ${lat.asr_ms || 0} / RAG ${lat.rag_ms || 0}) | Cost: $${(data.estimated_cost_usd || 0).toFixed(5)}`;
+
+            const badge = document.getElementById('res-summary-badge');
+            badge.textContent = `${data.auto_approved_count} Auto-Approved | ${data.flagged_count} Flagged`;
+            badge.className = `badge ${data.flagged_count > 0 ? 'badge-amber' : 'badge-green'}`;
+
+            const tbody = document.getElementById('reconcile-tbody');
+            tbody.innerHTML = '';
+
+            data.rows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = row.status === 'flagged_for_review' ? 'row-flagged' : 'row-auto';
+
+                const candidatesHtml = (row.candidate_numbers || []).length > 1
+                    ? `<div>${row.candidate_numbers.map(c => `<span class="candidate-pill" onclick="setCandidateQty(${row.row_id}, ${c})">Pick ${c}</span>`).join('')}</div>`
+                    : '';
+
+                const reasonsHtml = (row.flag_reasons || []).length
+                    ? `<ul style="margin:4px 0 0 16px; padding:0; font-size:0.78rem;">${row.flag_reasons.map(r => `<li>${r}</li>`).join('')}</ul>`
+                    : '<small style="color:var(--green-text);">All checks passed</small>';
+
+                tr.innerHTML = `
+                    <td><strong>#${row.row_id}</strong> ${row.sku || ''}<br><small>${row.description}</small></td>
+                    <td>${row.ordered_qty}</td>
+                    <td>${row.document_received_qty ?? '—'}</td>
+                    <td>
+                        <input type="number" step="any" min="0" class="inline-num" id="qty-${row.row_id}"
+                               value="${row.received_qty !== null && row.received_qty !== undefined ? row.received_qty : ''}"
+                               placeholder="Required">
+                        ${candidatesHtml}
+                    </td>
+                    <td>
+                        U: <input type="number" step="any" min="0" class="inline-num" id="du-${row.row_id}" value="${row.damaged_units || 0}" style="width:54px !important;">
+                        P: <input type="number" step="any" min="0" class="inline-num" id="dp-${row.row_id}" value="${row.damaged_pallets || 0}" style="width:54px !important;">
+                    </td>
+                    <td>${row.accepted_qty !== null && row.accepted_qty !== undefined ? row.accepted_qty : '—'}</td>
+                    <td>
+                        <small>Inv: ${row.invoice_unit_price ?? '—'} | Pol: ${row.policy_unit_price ?? '—'}</small><br>
+                        <input type="number" step="any" min="0" class="inline-num" id="price-${row.row_id}"
+                               value="${row.reconciled_unit_price ?? ''}">
+                    </td>
+                    <td>${row.line_total !== null && row.line_total !== undefined ? row.line_total.toFixed(2) : '—'}</td>
+                    <td>
+                        <span class="badge ${row.status === 'flagged_for_review' ? 'badge-amber' : 'badge-green'}">${row.status}</span>
+                        ${reasonsHtml}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const approveBtn = document.getElementById('approve-btn');
+            approveBtn.disabled = data.status === 'committed';
+            approveBtn.textContent = data.status === 'committed' ? '✔ Committed to GRN' : '✔ 1-Click Approve & Commit GRN';
+        }
+
+        async function approveAndCommit() {
+            if (!currentResult) return;
+            hideBanner();
+
+            const overrides = [];
+            for (const row of currentResult.rows) {
+                const qtyRaw = document.getElementById(`qty-${row.row_id}`).value;
+                if (qtyRaw === '') {
+                    showBanner(`Row #${row.row_id} has unresolved quantity ambiguity. Please select or enter a quantity before committing.`, 'error');
+                    return;
+                }
+                const qty = parseFloat(qtyRaw);
+                const du = parseFloat(document.getElementById(`du-${row.row_id}`).value || '0');
+                const dp = parseFloat(document.getElementById(`dp-${row.row_id}`).value || '0');
+                const priceRaw = document.getElementById(`price-${row.row_id}`).value;
+                const price = priceRaw !== '' ? parseFloat(priceRaw) : null;
+
+                if (qty !== row.received_qty || du !== row.damaged_units || dp !== row.damaged_pallets || price !== row.reconciled_unit_price) {
+                    overrides.push({
+                        row_id: row.row_id,
+                        received_qty: qty,
+                        damaged_units: du,
+                        damaged_pallets: dp,
+                        reconciled_unit_price: price,
+                    });
+                }
+            }
+
+            const sendEmail = document.getElementById('send-email-chk').checked;
+            const supplierEmail = document.getElementById('supplier-email').value.trim() || null;
+            const supervisorName = document.getElementById('supervisor-name').value.trim() || 'Supervisor';
+            const supervisorKey = document.getElementById('supervisor-key').value.trim();
+
+            const btn = document.getElementById('approve-btn');
+            btn.disabled = true;
+
+            const headers = { 'Content-Type': 'application/json' };
+            if (supervisorKey) headers['X-Supervisor-Key'] = supervisorKey;
 
             try {
-                const response = await fetch('http://localhost:8000/api/chat/stream', {
+                const res = await fetch(`${API_BASE}/api/reconcile/${currentResult.session_id}/approve`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    headers,
+                    body: JSON.stringify({
+                        supervisor_name: supervisorName,
+                        overrides,
+                        send_supplier_email: sendEmail,
+                        supplier_email: supplierEmail,
+                    }),
                 });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Approval failed');
 
-                hideTyping();
-
-                // Create a message div for the bot response
-                const messagesDiv = document.getElementById('chat-messages');
-                const messageDiv = document.createElement('div');
-                messageDiv.className = 'message bot-message';
-                messagesDiv.appendChild(messageDiv);
-
-                const reader = response.body.getReader();
-                const decoder = new TextDecoder();
-
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-
-                    const chunk = decoder.decode(value);
-                    messageDiv.textContent += chunk;
-                    scrollToBottom();
-                }
-
-            } catch (error) {
-                hideTyping();
-                addMessage("Error: Could not connect to server.", 'bot-message');
-                console.error(error);
+                showBanner(
+                    `Committed ${data.grn_id} (${data.committed_rows} rows, ${data.human_overrides_applied} override(s), email: ${data.email_status}).`,
+                    'success'
+                );
+                currentResult.status = 'committed';
+                btn.textContent = `✔ Committed (${data.grn_id})`;
+                await loadMetrics();
+                await loadHistory();
+                await loadAudit(currentResult.session_id);
+            } catch (err) {
+                showBanner(`Approval blocked: ${err.message}`, 'error');
+                btn.disabled = false;
             }
         }
 
-        function addMessage(text, className) {
-            const messagesDiv = document.getElementById('chat-messages');
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${className}`;
-            messageDiv.textContent = text;
-            messagesDiv.appendChild(messageDiv);
-            scrollToBottom();
-        }
-
-        function handleKeyPress(event) {
-            if (event.key === 'Enter') {
-                sendMessage();
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_BASE}/api/reconcile?limit=15`);
+                if (!res.ok) return;
+                const items = await res.json();
+                const tbody = document.getElementById('history-tbody');
+                tbody.innerHTML = '';
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const statusBadge = item.status === 'committed'
+                        ? `<span class="badge badge-green">committed (${item.grn_id || ''})</span>`
+                        : item.status === 'needs_review'
+                            ? `<span class="badge badge-amber">needs_review</span>`
+                            : `<span class="badge badge-green">${item.status}</span>`;
+                    tr.innerHTML = `
+                        <td><code>${item.session_id}</code></td>
+                        <td><strong>${item.document_number || 'N/A'}</strong><br><small>${item.vendor_name || 'Unknown'}</small></td>
+                        <td>${item.auto_approved_count} auto / ${item.flagged_count} flagged</td>
+                        <td>${statusBadge}</td>
+                        <td><button class="btn" onclick="inspectSession('${item.session_id}')">Inspect</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {
+                console.error(e);
             }
         }
+
+        async function inspectSession(sessionId) {
+            try {
+                const res = await fetch(`${API_BASE}/api/reconcile/${sessionId}`);
+                if (!res.ok) throw new Error('Failed to load session');
+                const data = await res.json();
+                currentResult = data;
+                renderResult(data);
+                await loadAudit(sessionId);
+            } catch (e) {
+                showBanner(e.message, 'error');
+            }
+        }
+
+        async function loadAudit(sessionId) {
+            try {
+                const res = await fetch(`${API_BASE}/api/reconcile/${sessionId}/audit`);
+                if (!res.ok) return;
+                const logs = await res.json();
+                const panel = document.getElementById('audit-panel');
+                const list = document.getElementById('audit-list');
+                document.getElementById('audit-session-id').textContent = sessionId;
+                list.innerHTML = logs.length
+                    ? logs.map(l => `<li><strong>${l.timestamp}</strong> — <em>${l.actor}</em> performed <code>${l.action}</code>${l.row_id ? ` on Row #${l.row_id}` : ''}: ${l.old_value || ''} → ${l.new_value || ''}</li>`).join('')
+                    : '<li>No audit events yet (awaiting supervisor action).</li>';
+                panel.style.display = 'block';
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        loadMetrics();
+        loadHistory();
     </script>
 </body>
 

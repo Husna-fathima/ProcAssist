@@ -23,7 +23,7 @@
 4.  **Run the Application**:
     Start the FastAPI server:
     ```bash
-    uvicorn api.index:app --reload
+    uvicorn api.main:app --reload
     ```
 
 5.  **Access the Chat**:

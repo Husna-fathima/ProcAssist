@@ -1,0 +1,184 @@
+{
+  "sample_size": 8,
+  "prompt_version": "v1.2-crossmodal-no-guess",
+  "document_extraction_accuracy_pct": 100.0,
+  "sku_accuracy_pct": 90.0,
+  "received_qty_accuracy_pct": 83.3,
+  "accepted_qty_accuracy_pct": 77.8,
+  "asr_number_accuracy_pct": 100.0,
+  "row_linking_accuracy_pct": 80.0,
+  "price_validation_accuracy_pct": 100.0,
+  "exception_recall_pct": 100.0,
+  "exception_recall_detail": "8/8",
+  "exception_false_approval_rate_pct": 0.0,
+  "exception_false_approval_detail": "0/8",
+  "missing_exception_predictions": 0,
+  "auto_approval_precision_pct": 100.0,
+  "auto_approval_precision_detail": "10/10",
+  "exception_precision_pct": 80.0,
+  "exception_precision_detail": "8/10",
+  "avg_latency_ms": 4576.2,
+  "p95_latency_ms": 7825.8,
+  "avg_stage_latencies_ms": {
+    "rag_ms": 428.8,
+    "asr_ms": 1960.5,
+    "vision_ms": 1981.9,
+    "reconciliation_ms": 2096.4,
+    "total_ms": 4576.2
+  },
+  "total_gpt4o_cost_usd": 0.10044,
+  "scenarios": [
+    {
+      "doc_id": "DN-26001",
+      "scenario": "Clean delivery",
+      "expected_status": "completed",
+      "actual_status": "completed",
+      "expected_auto_approved": 3,
+      "actual_auto_approved": 3,
+      "expected_flagged": 0,
+      "actual_flagged": 0,
+      "transcript": "Yalla, approve all items on delivery note 26001. Everything received in good condition.",
+      "stage_latencies_ms": {
+        "rag_ms": 1046.8,
+        "asr_ms": 1841.5,
+        "vision_ms": 5208.7,
+        "reconciliation_ms": 2613.5,
+        "total_ms": 7825.8
+      },
+      "estimated_gpt4o_cost_usd": 0.01373
+    },
+    {
+      "doc_id": "DN-26002",
+      "scenario": "Ambiguous quantity",
+      "expected_status": "needs_review",
+      "actual_status": "needs_review",
+      "expected_auto_approved": 1,
+      "actual_auto_approved": 0,
+      "expected_flagged": 1,
+      "actual_flagged": 2,
+      "transcript": "Approve item 1. For item 2 copper pipe, we received 30 or 13 cartons. Parts are here.",
+      "stage_latencies_ms": {
+        "rag_ms": 419.0,
+        "asr_ms": 1231.5,
+        "vision_ms": 1399.4,
+        "reconciliation_ms": 2221.8,
+        "total_ms": 3622.8
+      },
+      "estimated_gpt4o_cost_usd": 0.01217
+    },
+    {
+      "doc_id": "DN-26003",
+      "scenario": "Damaged goods",
+      "expected_status": "needs_review",
+      "actual_status": "needs_review",
+      "expected_auto_approved": 1,
+      "actual_auto_approved": 0,
+      "expected_flagged": 1,
+      "actual_flagged": 2,
+      "transcript": "Approve delivery 26003, except item 1 ceramic tiles has 4 damaged boxes and 1 damaged pallet.",
+      "stage_latencies_ms": {
+        "rag_ms": 316.3,
+        "vision_ms": 1310.6,
+        "asr_ms": 2433.7,
+        "reconciliation_ms": 1563.0,
+        "total_ms": 4012.9
+      },
+      "estimated_gpt4o_cost_usd": 0.01156
+    },
+    {
+      "doc_id": "DN-26004",
+      "scenario": "Blurry document",
+      "expected_status": "needs_review",
+      "actual_status": "needs_review",
+      "expected_auto_approved": 0,
+      "actual_auto_approved": 0,
+      "expected_flagged": 2,
+      "actual_flagged": 2,
+      "transcript": "Approve all items on delivery note 26004.",
+      "stage_latencies_ms": {
+        "rag_ms": 319.5,
+        "asr_ms": 925.9,
+        "vision_ms": 1455.1,
+        "reconciliation_ms": 2370.9,
+        "total_ms": 3828.7
+      },
+      "estimated_gpt4o_cost_usd": 0.01226
+    },
+    {
+      "doc_id": "DN-26005",
+      "scenario": "Over-delivery",
+      "expected_status": "needs_review",
+      "actual_status": "needs_review",
+      "expected_auto_approved": 1,
+      "actual_auto_approved": 1,
+      "expected_flagged": 1,
+      "actual_flagged": 1,
+      "transcript": "For item 2 cement bags, we received 52 bags instead of 40 ordered. Item 1 is fine.",
+      "stage_latencies_ms": {
+        "rag_ms": 328.4,
+        "vision_ms": 1231.8,
+        "asr_ms": 2578.7,
+        "reconciliation_ms": 2096.9,
+        "total_ms": 4689.0
+      },
+      "estimated_gpt4o_cost_usd": 0.01235
+    },
+    {
+      "doc_id": "DN-26006",
+      "scenario": "Unapproved price change",
+      "expected_status": "needs_review",
+      "actual_status": "needs_review",
+      "expected_auto_approved": 1,
+      "actual_auto_approved": 1,
+      "expected_flagged": 1,
+      "actual_flagged": 1,
+      "transcript": "All quantities received as ordered on delivery note 26006.",
+      "stage_latencies_ms": {
+        "rag_ms": 345.9,
+        "vision_ms": 1555.8,
+        "asr_ms": 2187.4,
+        "reconciliation_ms": 2305.7,
+        "total_ms": 4509.8
+      },
+      "estimated_gpt4o_cost_usd": 0.01231
+    },
+    {
+      "doc_id": "DN-26007",
+      "scenario": "Voice referencing row number",
+      "expected_status": "needs_review",
+      "actual_status": "needs_review",
+      "expected_auto_approved": 4,
+      "actual_auto_approved": 4,
+      "expected_flagged": 1,
+      "actual_flagged": 1,
+      "transcript": "Yalla approve all except row 4, we only received 15 lengths instead of 20.",
+      "stage_latencies_ms": {
+        "rag_ms": 338.6,
+        "vision_ms": 2026.2,
+        "asr_ms": 2270.6,
+        "reconciliation_ms": 1389.9,
+        "total_ms": 3680.6
+      },
+      "estimated_gpt4o_cost_usd": 0.0137
+    },
+    {
+      "doc_id": "DN-26008",
+      "scenario": "Shortage + damaged goods",
+      "expected_status": "needs_review",
+      "actual_status": "needs_review",
+      "expected_auto_approved": 1,
+      "actual_auto_approved": 1,
+      "expected_flagged": 1,
+      "actual_flagged": 1,
+      "transcript": "Approve row 1. For row 2 steel rebar, only 6 tons arrived out of 10, and 1 ton is damaged, plus 1 damaged pallet.",
+      "stage_latencies_ms": {
+        "rag_ms": 316.2,
+        "vision_ms": 1667.5,
+        "asr_ms": 2214.8,
+        "reconciliation_ms": 2209.2,
+        "total_ms": 4439.9
+      },
+      "estimated_gpt4o_cost_usd": 0.01236
+    }
+  ]
+}

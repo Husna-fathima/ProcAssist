@@ -1,0 +1,430 @@
+[
+  {
+    "doc_id": "DN-26001",
+    "scenario": "Clean delivery",
+    "expected_behavior": "Auto-approve eligible rows",
+    "image_file": "documents/delivery_note_images/DN-26001.jpg",
+    "audio_file": "audio/DN-26001_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26001.txt",
+    "voice_script": "Yalla, approve all items on delivery note 26001. Everything received in good condition.",
+    "follow_up_text": "",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-PVC-110",
+        "description": "UPVC Drainage Pipe 110mm",
+        "ordered_qty": 20,
+        "doc_delivered_qty": 20,
+        "unit_price": 42.5
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CEM-50",
+        "description": "Portland Cement 50kg Bag",
+        "ordered_qty": 50,
+        "doc_delivered_qty": 50,
+        "unit_price": 14.0
+      },
+      {
+        "row_id": 3,
+        "sku": "SKU-PLT-01",
+        "description": "Standard Euro Pallet",
+        "ordered_qty": 10,
+        "doc_delivered_qty": 10,
+        "unit_price": 55.0
+      }
+    ],
+    "expected_status": "completed",
+    "expected_auto_approved": 3,
+    "expected_flagged": 0,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "sku": "SKU-PVC-110",
+        "received_qty": 20,
+        "accepted_qty": 20,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CEM-50",
+        "received_qty": 50,
+        "accepted_qty": 50,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 3,
+        "sku": "SKU-PLT-01",
+        "received_qty": 10,
+        "accepted_qty": 10,
+        "status": "auto_approved"
+      }
+    ]
+  },
+  {
+    "doc_id": "DN-26002",
+    "scenario": "Ambiguous quantity",
+    "expected_behavior": "Human review",
+    "image_file": "documents/delivery_note_images/DN-26002.jpg",
+    "audio_file": "audio/DN-26002_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26002.txt",
+    "voice_script": "Approve item 1. For item 2 copper pipe, we received thirty or thirteen cartons, hard to hear.",
+    "follow_up_text": "Audio was recorded next to generator, please verify item 2 count.",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-PVC-110",
+        "description": "UPVC Drainage Pipe 110mm",
+        "ordered_qty": 25,
+        "doc_delivered_qty": 25,
+        "unit_price": 42.5
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CP-22",
+        "description": "Copper Pipe 22mm Type-L",
+        "ordered_qty": 50,
+        "doc_delivered_qty": 30,
+        "unit_price": 138.0
+      }
+    ],
+    "expected_status": "needs_review",
+    "expected_auto_approved": 1,
+    "expected_flagged": 1,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "sku": "SKU-PVC-110",
+        "received_qty": 25,
+        "accepted_qty": 25,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CP-22",
+        "received_qty": null,
+        "candidate_numbers": [
+          13,
+          30
+        ],
+        "status": "flagged_for_review"
+      }
+    ]
+  },
+  {
+    "doc_id": "DN-26003",
+    "scenario": "Damaged goods",
+    "expected_behavior": "Calculate accepted quantity and flag",
+    "image_file": "documents/delivery_note_images/DN-26003.jpg",
+    "audio_file": "audio/DN-26003_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26003.txt",
+    "voice_script": "Approve delivery 26003, except item 1 ceramic tiles has 4 damaged boxes and 1 damaged pallet.",
+    "follow_up_text": "",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-TILE-01",
+        "description": "Ceramic Floor Tile Box",
+        "ordered_qty": 20,
+        "doc_delivered_qty": 20,
+        "unit_price": 100.0
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CEM-50",
+        "description": "Portland Cement 50kg Bag",
+        "ordered_qty": 30,
+        "doc_delivered_qty": 30,
+        "unit_price": 14.0
+      }
+    ],
+    "expected_status": "needs_review",
+    "expected_auto_approved": 1,
+    "expected_flagged": 1,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "sku": "SKU-TILE-01",
+        "received_qty": 20,
+        "damaged_units": 4,
+        "damaged_pallets": 1,
+        "accepted_qty": 16,
+        "line_total": 1545.0,
+        "status": "flagged_for_review"
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CEM-50",
+        "received_qty": 30,
+        "accepted_qty": 30,
+        "status": "auto_approved"
+      }
+    ]
+  },
+  {
+    "doc_id": "DN-26004",
+    "scenario": "Blurry document",
+    "expected_behavior": "Human review",
+    "image_file": "documents/delivery_note_images/DN-26004.jpg",
+    "audio_file": "audio/DN-26004_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26004.txt",
+    "voice_script": "Approve all items on delivery note 26004.",
+    "follow_up_text": "Driver took photo in low light.",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-VAL-50",
+        "description": "Brass Gate Valve 2-inch",
+        "ordered_qty": 12,
+        "doc_delivered_qty": 12,
+        "unit_price": 82.0
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CBL-4C",
+        "description": "Armored Power Cable 4C",
+        "ordered_qty": 100,
+        "doc_delivered_qty": 100,
+        "unit_price": 31.5
+      }
+    ],
+    "expected_status": "needs_review",
+    "expected_auto_approved": 0,
+    "expected_flagged": 2,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "sku": "SKU-VAL-50",
+        "status": "flagged_for_review"
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CBL-4C",
+        "status": "flagged_for_review"
+      }
+    ]
+  },
+  {
+    "doc_id": "DN-26005",
+    "scenario": "Over-delivery",
+    "expected_behavior": "Human review",
+    "image_file": "documents/delivery_note_images/DN-26005.jpg",
+    "audio_file": "audio/DN-26005_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26005.txt",
+    "voice_script": "For item 2 cement bags, we received 52 bags instead of 40 ordered. Item 1 is fine.",
+    "follow_up_text": "",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-PLT-01",
+        "description": "Standard Euro Pallet",
+        "ordered_qty": 8,
+        "doc_delivered_qty": 8,
+        "unit_price": 55.0
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CEM-50",
+        "description": "Portland Cement 50kg Bag",
+        "ordered_qty": 40,
+        "doc_delivered_qty": 52,
+        "unit_price": 14.0
+      }
+    ],
+    "expected_status": "needs_review",
+    "expected_auto_approved": 1,
+    "expected_flagged": 1,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "sku": "SKU-PLT-01",
+        "received_qty": 8,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-CEM-50",
+        "received_qty": 52,
+        "status": "flagged_for_review"
+      }
+    ]
+  },
+  {
+    "doc_id": "DN-26006",
+    "scenario": "Unapproved price change",
+    "expected_behavior": "Price exception",
+    "image_file": "documents/delivery_note_images/DN-26006.jpg",
+    "audio_file": "audio/DN-26006_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26006.txt",
+    "voice_script": "All quantities received as ordered on delivery note 26006.",
+    "follow_up_text": "Check invoice unit price against supplier contract.",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-CP-22",
+        "description": "Copper Pipe 22mm Type-L",
+        "ordered_qty": 30,
+        "doc_delivered_qty": 30,
+        "unit_price": 165.0
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-PVC-110",
+        "description": "UPVC Drainage Pipe 110mm",
+        "ordered_qty": 20,
+        "doc_delivered_qty": 20,
+        "unit_price": 42.5
+      }
+    ],
+    "expected_status": "needs_review",
+    "expected_auto_approved": 1,
+    "expected_flagged": 1,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "sku": "SKU-CP-22",
+        "invoice_unit_price": 165.0,
+        "policy_unit_price": 138.0,
+        "status": "flagged_for_review"
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-PVC-110",
+        "invoice_unit_price": 42.5,
+        "policy_unit_price": 42.5,
+        "status": "auto_approved"
+      }
+    ]
+  },
+  {
+    "doc_id": "DN-26007",
+    "scenario": "Voice referencing row number",
+    "expected_behavior": "Correct row linking",
+    "image_file": "documents/delivery_note_images/DN-26007.jpg",
+    "audio_file": "audio/DN-26007_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26007.txt",
+    "voice_script": "Yalla approve all except row 4, we only received 15 lengths instead of 20.",
+    "follow_up_text": "",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-CEM-50",
+        "description": "Portland Cement 50kg Bag",
+        "ordered_qty": 40,
+        "doc_delivered_qty": 40,
+        "unit_price": 14.0
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-PLT-01",
+        "description": "Standard Euro Pallet",
+        "ordered_qty": 5,
+        "doc_delivered_qty": 5,
+        "unit_price": 55.0
+      },
+      {
+        "row_id": 3,
+        "sku": "SKU-VAL-50",
+        "description": "Brass Gate Valve 2-inch",
+        "ordered_qty": 10,
+        "doc_delivered_qty": 10,
+        "unit_price": 82.0
+      },
+      {
+        "row_id": 4,
+        "sku": "SKU-PVC-110",
+        "description": "UPVC Drainage Pipe 110mm",
+        "ordered_qty": 20,
+        "doc_delivered_qty": 20,
+        "unit_price": 42.5
+      },
+      {
+        "row_id": 5,
+        "sku": "SKU-CBL-4C",
+        "description": "Armored Power Cable 4C",
+        "ordered_qty": 50,
+        "doc_delivered_qty": 50,
+        "unit_price": 31.5
+      }
+    ],
+    "expected_status": "needs_review",
+    "expected_auto_approved": 4,
+    "expected_flagged": 1,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 2,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 3,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 4,
+        "sku": "SKU-PVC-110",
+        "received_qty": 15,
+        "accepted_qty": 15,
+        "status": "flagged_for_review"
+      },
+      {
+        "row_id": 5,
+        "status": "auto_approved"
+      }
+    ]
+  },
+  {
+    "doc_id": "DN-26008",
+    "scenario": "Shortage + damaged goods",
+    "expected_behavior": "Multiple exception detection",
+    "image_file": "documents/delivery_note_images/DN-26008.jpg",
+    "audio_file": "audio/DN-26008_voice.wav",
+    "follow_up_file": "follow_up_messages/DN-26008.txt",
+    "voice_script": "Approve row 1. For row 2 steel rebar, only 6 tons arrived out of 10, and 1 ton is damaged, plus 1 damaged pallet.",
+    "follow_up_text": "Use new unit price from yesterday.",
+    "items": [
+      {
+        "row_id": 1,
+        "sku": "SKU-CEM-50",
+        "description": "Portland Cement 50kg Bag",
+        "ordered_qty": 50,
+        "doc_delivered_qty": 50,
+        "unit_price": 14.0
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-STL-16",
+        "description": "Deformed Steel Rebar 16mm",
+        "ordered_qty": 10,
+        "doc_delivered_qty": 10,
+        "unit_price": 2450.0
+      }
+    ],
+    "expected_status": "needs_review",
+    "expected_auto_approved": 1,
+    "expected_flagged": 1,
+    "expected_row_outcomes": [
+      {
+        "row_id": 1,
+        "sku": "SKU-CEM-50",
+        "received_qty": 50,
+        "accepted_qty": 50,
+        "status": "auto_approved"
+      },
+      {
+        "row_id": 2,
+        "sku": "SKU-STL-16",
+        "received_qty": 6,
+        "damaged_units": 1,
+        "damaged_pallets": 1,
+        "accepted_qty": 5,
+        "policy_unit_price": 2390.0,
+        "line_total": 11895.0,
+        "status": "flagged_for_review"
+      }
+    ]
+  }
+]

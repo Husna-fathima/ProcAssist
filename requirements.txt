@@ -9,6 +9,7 @@ pydantic
 python-multipart
 tiktoken
 requests
-numexpr
+httpx
+pytest
 pydantic-settings
 openai

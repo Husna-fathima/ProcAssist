@@ -1,0 +1,9 @@
+doc_id,scenario,expected_behavior,total_rows,expected_auto_approved,expected_flagged,expected_status
+DN-26001,Clean delivery,Auto-approve eligible rows,3,3,0,completed
+DN-26002,Ambiguous quantity,Human review,2,1,1,needs_review
+DN-26003,Damaged goods,Calculate accepted quantity and flag,2,1,1,needs_review
+DN-26004,Blurry document,Human review,2,0,2,needs_review
+DN-26005,Over-delivery,Human review,2,1,1,needs_review
+DN-26006,Unapproved price change,Price exception,2,1,1,needs_review
+DN-26007,Voice referencing row number,Correct row linking,5,4,1,needs_review
+DN-26008,Shortage + damaged goods,Multiple exception detection,2,1,1,needs_review

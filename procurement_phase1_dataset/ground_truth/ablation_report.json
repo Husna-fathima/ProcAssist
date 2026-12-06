@@ -1,0 +1,411 @@
+{
+  "naive_baseline": {
+    "sample_size": 8,
+    "received_qty_accuracy_pct": 91.7,
+    "exception_recall_pct": 75.0,
+    "exception_recall_detail": "6/8",
+    "exception_false_approval_rate_pct": 25.0,
+    "exception_false_approval_detail": "2/8",
+    "missing_exception_predictions": 0,
+    "auto_approval_precision_pct": 84.6,
+    "auto_approval_precision_detail": "11/13",
+    "exception_precision_pct": 85.7,
+    "exception_precision_detail": "6/7",
+    "avg_latency_ms": 3381.2,
+    "p95_latency_ms": 4925.5,
+    "scenarios": [
+      {
+        "doc_id": "DN-26001",
+        "latency_ms": 2953.7,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "SKU-PVC-110",
+            "ordered_qty": 20.0,
+            "received_qty": 20.0,
+            "unit_price": 42.5,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 2,
+            "sku": "SKU-CEM-50",
+            "ordered_qty": 50.0,
+            "received_qty": 50.0,
+            "unit_price": 14.0,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 3,
+            "sku": "SKU-PLT-01",
+            "ordered_qty": 10.0,
+            "received_qty": 10.0,
+            "unit_price": 55.0,
+            "status": "auto_approved"
+          }
+        ]
+      },
+      {
+        "doc_id": "DN-26002",
+        "latency_ms": 3384.5,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "SKU-PVC-110",
+            "ordered_qty": 25.0,
+            "received_qty": 25.0,
+            "unit_price": 42.5,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 2,
+            "sku": "SKU-CP-22",
+            "ordered_qty": 50.0,
+            "received_qty": 30.0,
+            "unit_price": 138.0,
+            "status": "flagged_for_review"
+          }
+        ]
+      },
+      {
+        "doc_id": "DN-26003",
+        "latency_ms": 3898.5,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "SKU-TILE-01",
+            "ordered_qty": 20.0,
+            "received_qty": 20.0,
+            "unit_price": 100.0,
+            "status": "flagged_for_review"
+          },
+          {
+            "row_id": 2,
+            "sku": "SKU-CEM-50",
+            "ordered_qty": 30.0,
+            "received_qty": 30.0,
+            "unit_price": 14.0,
+            "status": "auto_approved"
+          }
+        ]
+      },
+      {
+        "doc_id": "DN-26004",
+        "latency_ms": 3769.4,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "506-004, 18",
+            "ordered_qty": 12.0,
+            "received_qty": 12.0,
+            "unit_price": 91.08,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 2,
+            "sku": "506-130, 45",
+            "ordered_qty": 100.0,
+            "received_qty": 100.0,
+            "unit_price": 71.38,
+            "status": "auto_approved"
+          }
+        ]
+      },
+      {
+        "doc_id": "DN-26005",
+        "latency_ms": 2377.4,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "SKU-PLT-01",
+            "ordered_qty": 8.0,
+            "received_qty": 8.0,
+            "unit_price": 55.0,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 2,
+            "sku": "SKU-CEM-50",
+            "ordered_qty": 40.0,
+            "received_qty": 52.0,
+            "unit_price": 14.0,
+            "status": "flagged_for_review"
+          }
+        ]
+      },
+      {
+        "doc_id": "DN-26006",
+        "latency_ms": 2195.8,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "SKU-CP-22",
+            "ordered_qty": 30.0,
+            "received_qty": 30.0,
+            "unit_price": 165.0,
+            "status": "flagged_for_review"
+          },
+          {
+            "row_id": 2,
+            "sku": "SKU-PVC-110",
+            "ordered_qty": 20.0,
+            "received_qty": 20.0,
+            "unit_price": 42.5,
+            "status": "flagged_for_review"
+          }
+        ]
+      },
+      {
+        "doc_id": "DN-26007",
+        "latency_ms": 4925.5,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "SKU-CEM-50",
+            "ordered_qty": 40.0,
+            "received_qty": 40.0,
+            "unit_price": 14.0,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 2,
+            "sku": "SKU-PLT-01",
+            "ordered_qty": 5.0,
+            "received_qty": 5.0,
+            "unit_price": 55.0,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 3,
+            "sku": "SKU-VAL-50",
+            "ordered_qty": 10.0,
+            "received_qty": 10.0,
+            "unit_price": 82.0,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 4,
+            "sku": "SKU-PVC-110",
+            "ordered_qty": 20.0,
+            "received_qty": 15.0,
+            "unit_price": 42.5,
+            "status": "flagged_for_review"
+          },
+          {
+            "row_id": 5,
+            "sku": "SKU-CBL-4C",
+            "ordered_qty": 50.0,
+            "received_qty": 50.0,
+            "unit_price": 31.5,
+            "status": "auto_approved"
+          }
+        ]
+      },
+      {
+        "doc_id": "DN-26008",
+        "latency_ms": 3544.6,
+        "rows": [
+          {
+            "row_id": 1,
+            "sku": "SKU-CEM-50",
+            "ordered_qty": 50.0,
+            "received_qty": 50.0,
+            "unit_price": 14.0,
+            "status": "auto_approved"
+          },
+          {
+            "row_id": 2,
+            "sku": "SKU-STL-16",
+            "ordered_qty": 10.0,
+            "received_qty": 6.0,
+            "unit_price": 2450.0,
+            "status": "flagged_for_review"
+          }
+        ]
+      }
+    ]
+  },
+  "proposed_cross_modal": {
+    "sample_size": 8,
+    "prompt_version": "v1.2-crossmodal-no-guess",
+    "document_extraction_accuracy_pct": 100.0,
+    "sku_accuracy_pct": 90.0,
+    "received_qty_accuracy_pct": 100.0,
+    "accepted_qty_accuracy_pct": 100.0,
+    "asr_number_accuracy_pct": 100.0,
+    "row_linking_accuracy_pct": 100.0,
+    "price_validation_accuracy_pct": 100.0,
+    "exception_recall_pct": 100.0,
+    "exception_recall_detail": "8/8",
+    "exception_false_approval_rate_pct": 0.0,
+    "exception_false_approval_detail": "0/8",
+    "missing_exception_predictions": 0,
+    "auto_approval_precision_pct": 100.0,
+    "auto_approval_precision_detail": "12/12",
+    "exception_precision_pct": 100.0,
+    "exception_precision_detail": "8/8",
+    "avg_latency_ms": 5543.2,
+    "p95_latency_ms": 10184.9,
+    "avg_stage_latencies_ms": {
+      "rag_ms": 547.9,
+      "vision_ms": 2496.8,
+      "asr_ms": 2576.9,
+      "reconciliation_ms": 2488.0,
+      "total_ms": 5543.2
+    },
+    "total_gpt4o_cost_usd": 0.10437,
+    "scenarios": [
+      {
+        "doc_id": "DN-26001",
+        "scenario": "Clean delivery",
+        "expected_status": "completed",
+        "actual_status": "completed",
+        "expected_auto_approved": 3,
+        "actual_auto_approved": 3,
+        "expected_flagged": 0,
+        "actual_flagged": 0,
+        "transcript": "Yalla, approve all items on delivery note 26001. Everything received in good condition.",
+        "stage_latencies_ms": {
+          "rag_ms": 1577.1,
+          "vision_ms": 5786.9,
+          "asr_ms": 3970.5,
+          "reconciliation_ms": 3821.0,
+          "total_ms": 10184.9
+        },
+        "estimated_gpt4o_cost_usd": 0.01427
+      },
+      {
+        "doc_id": "DN-26002",
+        "scenario": "Ambiguous quantity",
+        "expected_status": "needs_review",
+        "actual_status": "needs_review",
+        "expected_auto_approved": 1,
+        "actual_auto_approved": 1,
+        "expected_flagged": 1,
+        "actual_flagged": 1,
+        "transcript": "Approve item 1. For item 2 copper pipe, we received 30 or 13 cartons. Parts are here.",
+        "stage_latencies_ms": {
+          "rag_ms": 423.1,
+          "vision_ms": 2430.4,
+          "asr_ms": 3076.3,
+          "reconciliation_ms": 2651.9,
+          "total_ms": 5741.6
+        },
+        "estimated_gpt4o_cost_usd": 0.01285
+      },
+      {
+        "doc_id": "DN-26003",
+        "scenario": "Damaged goods",
+        "expected_status": "needs_review",
+        "actual_status": "needs_review",
+        "expected_auto_approved": 1,
+        "actual_auto_approved": 1,
+        "expected_flagged": 1,
+        "actual_flagged": 1,
+        "transcript": "Approve delivery 26003, except item 1 ceramic tiles has 4 damaged boxes and 1 damaged pallet.",
+        "stage_latencies_ms": {
+          "rag_ms": 558.8,
+          "vision_ms": 1764.8,
+          "asr_ms": 2759.4,
+          "reconciliation_ms": 2533.0,
+          "total_ms": 5305.3
+        },
+        "estimated_gpt4o_cost_usd": 0.01267
+      },
+      {
+        "doc_id": "DN-26004",
+        "scenario": "Blurry document",
+        "expected_status": "needs_review",
+        "actual_status": "needs_review",
+        "expected_auto_approved": 0,
+        "actual_auto_approved": 0,
+        "expected_flagged": 2,
+        "actual_flagged": 2,
+        "transcript": "Approve all items on delivery note 26004.",
+        "stage_latencies_ms": {
+          "rag_ms": 501.9,
+          "asr_ms": 2066.3,
+          "vision_ms": 2285.2,
+          "reconciliation_ms": 3004.7,
+          "total_ms": 5292.2
+        },
+        "estimated_gpt4o_cost_usd": 0.01305
+      },
+      {
+        "doc_id": "DN-26005",
+        "scenario": "Over-delivery",
+        "expected_status": "needs_review",
+        "actual_status": "needs_review",
+        "expected_auto_approved": 1,
+        "actual_auto_approved": 1,
+        "expected_flagged": 1,
+        "actual_flagged": 1,
+        "transcript": "For item 2 cement bags, we received 52 bags instead of 40 ordered. Item 1 is fine.",
+        "stage_latencies_ms": {
+          "rag_ms": 299.9,
+          "vision_ms": 1714.2,
+          "asr_ms": 2810.9,
+          "reconciliation_ms": 2097.5,
+          "total_ms": 4931.4
+        },
+        "estimated_gpt4o_cost_usd": 0.01249
+      },
+      {
+        "doc_id": "DN-26006",
+        "scenario": "Unapproved price change",
+        "expected_status": "needs_review",
+        "actual_status": "needs_review",
+        "expected_auto_approved": 1,
+        "actual_auto_approved": 1,
+        "expected_flagged": 1,
+        "actual_flagged": 1,
+        "transcript": "All quantities received as ordered on delivery note 26006.",
+        "stage_latencies_ms": {
+          "rag_ms": 276.2,
+          "asr_ms": 1255.5,
+          "vision_ms": 2323.8,
+          "reconciliation_ms": 2087.2,
+          "total_ms": 4413.2
+        },
+        "estimated_gpt4o_cost_usd": 0.01264
+      },
+      {
+        "doc_id": "DN-26007",
+        "scenario": "Voice referencing row number",
+        "expected_status": "needs_review",
+        "actual_status": "needs_review",
+        "expected_auto_approved": 4,
+        "actual_auto_approved": 4,
+        "expected_flagged": 1,
+        "actual_flagged": 1,
+        "transcript": "Yalla approve all except row 4, we only received 15 lengths instead of 20.",
+        "stage_latencies_ms": {
+          "rag_ms": 351.5,
+          "asr_ms": 2124.8,
+          "vision_ms": 2199.2,
+          "reconciliation_ms": 1510.3,
+          "total_ms": 3712.6
+        },
+        "estimated_gpt4o_cost_usd": 0.01385
+      },
+      {
+        "doc_id": "DN-26008",
+        "scenario": "Shortage + damaged goods",
+        "expected_status": "needs_review",
+        "actual_status": "needs_review",
+        "expected_auto_approved": 1,
+        "actual_auto_approved": 1,
+        "expected_flagged": 1,
+        "actual_flagged": 1,
+        "transcript": "Approve row 1. For row 2 steel rebar, only 6 tons arrived out of 10, and 1 ton is damaged, plus 1 damaged pallet.",
+        "stage_latencies_ms": {
+          "rag_ms": 394.9,
+          "vision_ms": 1469.6,
+          "asr_ms": 2551.7,
+          "reconciliation_ms": 2198.1,
+          "total_ms": 4764.6
+        },
+        "estimated_gpt4o_cost_usd": 0.01255
+      }
+    ]
+  }
+}

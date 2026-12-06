@@ -7,8 +7,15 @@ from api.core.config import settings
 
 def ingest_docs():
     print(f"Loading documents from {settings.DATA_DIR}...")
-    loader = DirectoryLoader(settings.DATA_DIR, glob="**/*.txt", loader_cls=TextLoader)
-    docs = loader.load()
+    docs = []
+    for pattern in ("**/*.txt", "**/*.md"):
+        loader = DirectoryLoader(
+            settings.DATA_DIR,
+            glob=pattern,
+            loader_cls=TextLoader,
+            loader_kwargs={"encoding": "utf-8"},
+        )
+        docs.extend(loader.load())
     
     if not docs:
         print("No documents found.")

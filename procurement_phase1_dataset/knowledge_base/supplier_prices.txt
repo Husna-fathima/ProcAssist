@@ -1,0 +1,18 @@
+# Acme Gulf Trading & Contracting — Supplier Price List & Recent Memos
+
+## Active Supplier: Al-Jazeera Building Materials WLL (Vendor ID: VND-1042)
+Currency: QAR (Qatari Riyal)
+
+| SKU | Item Description | Unit | Standard Contract Price (QAR) | Yesterday's Revised Price Memo (Effective Immediately) |
+| :--- | :--- | :--- | :--- | :--- |
+| SKU-CP-22 | Copper Pipe 22mm Type-L (6m length) | Piece | 145.00 | 138.00 |
+| SKU-PVC-110 | UPVC Drainage Pipe 110mm Class-4 | Length | 42.50 | 42.50 (No change) |
+| SKU-STL-16 | Deformed Steel Rebar 16mm (12m) | Ton | 2,450.00 | 2,390.00 |
+| SKU-CBL-4C | Armored Power Cable 4-Core 16mm | Meter | 34.00 | 31.50 |
+| SKU-CEM-50 | Ordinary Portland Cement 50kg Bag | Bag | 14.00 | 14.00 (No change) |
+| SKU-VAL-50 | Brass Gate Valve 2-inch Heavy Duty | Unit | 88.00 | 82.00 |
+| SKU-PLT-01 | Standard Euro Pallet (Heat-Treated) | Pallet | 55.00 | 55.00 (No change) |
+
+## Memo Reference: MEMO-2026-Q4-09 (Issued Yesterday)
+- Supplier Al-Jazeera Building Materials agreed to a **discounted unit price** on `SKU-CP-22` (138.00 QAR), `SKU-STL-16` (2,390.00 QAR), `SKU-CBL-4C` (31.50 QAR), and `SKU-VAL-50` (82.00 QAR).
+- Any Delivery Note or Commercial Invoice still billing the old Standard Contract Price must be flagged for price-variance adjustment to the Revised Price.

@@ -1,0 +1,19 @@
+# Acme Gulf Trading & Contracting — Procurement & GRN Reconciliation Policy
+
+## 1. Auto-Approval Thresholds
+- A Delivery Note line item may be **Auto-Approved** only when ALL of the following hold:
+  1. Visual OCR confidence on the row is **>= 0.85**.
+  2. Acoustic/ASR confidence for any voice-modified row is **>= 0.80** (no unresolved number ambiguity).
+  3. `received_qty` is less than or equal to `ordered_qty` (`received_qty <= ordered_qty`).
+  4. Unit price matches the latest approved contract/memo price within **±2.0% tolerance**.
+  5. No damaged goods are reported on that row.
+
+## 2. Mandatory Supervisor Review (Flagged Rows)
+- **Over-Delivery (`received_qty > ordered_qty`):** Never auto-approve. Flag immediately for supervisor review.
+- **Shortage (> 20% missing):** If `received_qty < 0.80 * ordered_qty`, flag for supervisor confirmation and optional supplier discrepancy notice.
+- **Damaged Goods / Pallets:** Any row mentioning damaged cartons, broken pallets, or rejected material must be flagged for deduction approval. Standard pallet deduction is **55.00 QAR per damaged pallet** unless otherwise specified.
+- **Price Variance (> 2.0%):** If the printed invoice price differs from the latest Supplier Price Memo by more than 2%, flag with both `invoice_price` and `policy_price` so Finance can apply the revised rate.
+- **Low Extraction Confidence:** If visual confidence < 0.85 or ASR number ambiguity is detected (e.g., `"13"` vs `"30"`), flag for 1-click human verification.
+
+## 3. Supplier Discrepancy Notification
+- Discrepancy emails to suppliers (`send_supplier_notice`) must **never** be sent automatically by the AI. They require explicit supervisor sign-off via the Approval API.

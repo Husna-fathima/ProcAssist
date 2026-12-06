@@ -1,0 +1,10 @@
+# Supplier Price Memo - MEMO-2026-Q4-09 (Effective Immediately)
+# Format: SKU | Description | Standard Price (QAR) | Revised Price (QAR)
+SKU-CP-22 | Copper Pipe 22mm Type-L | 145.00 | 138.00
+SKU-STL-16 | Deformed Steel Rebar 16mm | 2450.00 | 2390.00
+SKU-CBL-4C | Armored Power Cable 4-Core | 34.00 | 31.50
+SKU-VAL-50 | Brass Gate Valve 2-inch | 88.00 | 82.00
+SKU-TILE-01 | Ceramic Floor Tile Box | 100.00 | 100.00
+SKU-PVC-110 | UPVC Drainage Pipe 110mm | 42.50 | 42.50
+SKU-CEM-50 | Portland Cement 50kg Bag | 14.00 | 14.00
+SKU-PLT-01 | Standard Euro Pallet | 55.00 | 55.00

@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import io
 import json
 import logging
@@ -10,7 +11,56 @@ from typing import Dict, List, Optional, Tuple
 
 from langchain_community.vectorstores import FAISS
 from langchain_openai import OpenAIEmbeddings
-from openai import AsyncOpenAI
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    AsyncOpenAI,
+    InternalServerError,
+    RateLimitError,
+)
+
+TRANSIENT_OPENAI_ERRORS = (
+    RateLimitError,
+    APIConnectionError,
+    APITimeoutError,
+    InternalServerError,
+)
+
+
+MAX_TOTAL_RETRIES_PER_REQUEST = 3
+
+
+async def _call_with_retry(
+    coro_factory,
+    *,
+    max_retries: int = 2,
+    base_delay: float = 0.4,
+    retry_budget: Optional[Dict[str, int]] = None,
+):
+    """Execute an async OpenAI call with bounded exponential-backoff retries and optional shared request budget."""
+    last_exc = None
+    for attempt in range(max_retries + 1):
+        try:
+            return await coro_factory()
+        except TRANSIENT_OPENAI_ERRORS as exc:
+            last_exc = exc
+            if attempt >= max_retries:
+                raise
+            if retry_budget is not None:
+                if retry_budget.get("used", 0) >= retry_budget.get("max", MAX_TOTAL_RETRIES_PER_REQUEST):
+                    raise
+                retry_budget["used"] = retry_budget.get("used", 0) + 1
+            delay = base_delay * (2 ** attempt)
+            logger.warning(
+                json.dumps({
+                    "event": "openai_transient_retry",
+                    "attempt": attempt + 1,
+                    "delay_s": delay,
+                    "error": type(exc).__name__,
+                })
+            )
+            await asyncio.sleep(delay)
+    raise last_exc
 
 from api.core.config import settings
 from api.models.reconciliation import (
@@ -141,6 +191,10 @@ def apply_reconciliation_rules(
         notes_parts: List[str] = []
 
         if mut:
+            if mut.reference_ambiguous:
+                flag_reasons.append(
+                    "Ambiguous item reference in voice/text; could match multiple rows"
+                )
             if (
                 mut.sku
                 and item.sku
@@ -302,6 +356,16 @@ def apply_reconciliation_rules(
             else round(item.visual_confidence, 3)
         )
         status = "flagged_for_review" if flag_reasons else "auto_approved"
+        if status == "auto_approved":
+            priority = "LOW"
+        elif any(
+            kw in r.lower()
+            for r in flag_reasons
+            for kw in ("unresolved", "ambigu", "over-delivery", "sku mismatch", "duplicate", "nonexistent")
+        ):
+            priority = "HIGH"
+        else:
+            priority = "MEDIUM"
 
         reconciled.append(
             ReconciledRow(
@@ -323,6 +387,7 @@ def apply_reconciliation_rules(
                 acoustic_confidence=acoustic_conf,
                 overall_confidence=overall_conf,
                 status=status,
+                priority=priority,
                 flag_reasons=flag_reasons,
                 notes="; ".join(notes_parts) if notes_parts else None,
             )
@@ -354,6 +419,12 @@ class ReconciliationService:
     def __init__(self):
         self._client: Optional[AsyncOpenAI] = None
         self._vectorstore: Optional[FAISS] = None
+        self._session_locks: Dict[str, asyncio.Lock] = {}
+
+    def _get_session_lock(self, session_id: str) -> asyncio.Lock:
+        if session_id not in self._session_locks:
+            self._session_locks[session_id] = asyncio.Lock()
+        return self._session_locks[session_id]
 
     @property
     def client(self) -> AsyncOpenAI:
@@ -381,6 +452,11 @@ class ReconciliationService:
             return self._vectorstore
         except Exception as exc:
             raise RuntimeError(f"Failed to load FAISS index from {settings.CHROMA_DB_DIR}: {exc}") from exc
+
+    def refresh_vectorstore(self) -> FAISS:
+        """Force-reload FAISS index from disk so updated policy/price memos take effect without restart."""
+        self._vectorstore = None
+        return self.preload_vectorstore()
 
     def _get_vectorstore(self) -> FAISS:
         return self.preload_vectorstore()
@@ -499,25 +575,69 @@ class ReconciliationService:
         audio_bytes: Optional[bytes] = None,
         audio_filename: str = "voice.wav",
         follow_up_text: str = "",
+        require_voice: bool = False,
     ) -> ReconciliationResult:
         t_start = time.perf_counter()
         session_id = f"REC-{uuid.uuid4().hex[:10].upper()}"
         latencies: Dict[str, float] = {}
+        asr_timeout_reason: Optional[str] = None
+        retry_budget = {"used": 0, "max": MAX_TOTAL_RETRIES_PER_REQUEST}
 
         async def _timed_vision():
             t0 = time.perf_counter()
-            res = await self._extract_delivery_note(image_base64, mime_type)
+            try:
+                res = await asyncio.wait_for(
+                    _call_with_retry(
+                        lambda: self._extract_delivery_note(image_base64, mime_type),
+                        retry_budget=retry_budget,
+                    ),
+                    timeout=settings.VISION_TIMEOUT_SECONDS,
+                )
+            except asyncio.TimeoutError as exc:
+                raise TimeoutError(
+                    f"Vision extraction timed out after {settings.VISION_TIMEOUT_SECONDS}s"
+                ) from exc
             latencies["vision_ms"] = round((time.perf_counter() - t0) * 1000, 1)
             return res
 
         async def _timed_asr() -> Tuple[str, Optional[float]]:
+            nonlocal asr_timeout_reason
             if not audio_bytes:
                 latencies["asr_ms"] = 0.0
                 return "", None
             t0 = time.perf_counter()
-            buf = io.BytesIO(audio_bytes)
-            buf.name = audio_filename
-            res = await voice_service.atranscribe_audio(buf)
+
+            def _make_asr_coro():
+                buf = io.BytesIO(audio_bytes)
+                buf.name = audio_filename
+                return voice_service.atranscribe_audio(buf)
+
+            try:
+                res = await asyncio.wait_for(
+                    _call_with_retry(_make_asr_coro, retry_budget=retry_budget),
+                    timeout=settings.ASR_TIMEOUT_SECONDS,
+                )
+            except (asyncio.TimeoutError, *TRANSIENT_OPENAI_ERRORS) as exc:
+                latencies["asr_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+                if isinstance(exc, asyncio.TimeoutError):
+                    asr_timeout_reason = (
+                        f"Voice transcription timed out after {settings.ASR_TIMEOUT_SECONDS}s; "
+                        "supervisor review required"
+                    )
+                else:
+                    asr_timeout_reason = (
+                        f"Voice transcription unavailable ({type(exc).__name__}); "
+                        "supervisor review required"
+                    )
+                logger.warning(
+                    json.dumps({
+                        "session_id": session_id,
+                        "event": "asr_degraded",
+                        "error": type(exc).__name__,
+                        "timeout_s": settings.ASR_TIMEOUT_SECONDS,
+                    })
+                )
+                return "", None
             latencies["asr_ms"] = round((time.perf_counter() - t0) * 1000, 1)
             return res
 
@@ -537,10 +657,22 @@ class ReconciliationService:
 
         # Stage 2: Cross-Modal Entity Linking & Disambiguation
         t_link = time.perf_counter()
-        plan, link_tokens = await self._link_and_disambiguate(
-            extraction, transcript, follow_up_text, policy_text
-        )
+        try:
+            plan, link_tokens = await asyncio.wait_for(
+                _call_with_retry(
+                    lambda: self._link_and_disambiguate(extraction, transcript, follow_up_text, policy_text)
+                ),
+                timeout=settings.RECONCILIATION_TIMEOUT_SECONDS,
+            )
+        except asyncio.TimeoutError as exc:
+            raise TimeoutError(
+                f"Cross-modal linking timed out after {settings.RECONCILIATION_TIMEOUT_SECONDS}s"
+            ) from exc
         latencies["reconciliation_ms"] = round((time.perf_counter() - t_link) * 1000, 1)
+
+        if asr_timeout_reason:
+            # Fail-safe: never auto-approve rows when voice note timed out
+            plan.approve_unmentioned_rows = False
 
         # Stage 3: Deterministic Rules & Confidence Routing
         # Merge deterministic local price records with any RAG-retrieved memo prices
@@ -555,6 +687,11 @@ class ReconciliationService:
             transcript=transcript,
             pallet_deduction_qar=pallet_fee,
         )
+        if asr_timeout_reason:
+            for row in rows:
+                row.status = "flagged_for_review"
+                if asr_timeout_reason not in row.flag_reasons:
+                    row.flag_reasons.append(asr_timeout_reason)
 
         latencies["total_ms"] = round((time.perf_counter() - t_start) * 1000, 1)
 
@@ -571,25 +708,30 @@ class ReconciliationService:
 
         auto_count = sum(1 for r in rows if r.status == "auto_approved")
         flagged_count = sum(1 for r in rows if r.status == "flagged_for_review")
+        session_status = (
+            "awaiting_evidence"
+            if (require_voice and not audio_bytes)
+            else ("needs_review" if flagged_count > 0 else "completed")
+        )
 
         result = ReconciliationResult(
             session_id=session_id,
             vendor_name=extraction.vendor_name,
             document_number=extraction.document_number,
             currency=extraction.currency,
-            transcript=transcript or None,
+            transcript=transcript or (f"[ASR TIMEOUT] {asr_timeout_reason}" if asr_timeout_reason else None),
             follow_up_text=follow_up_text or None,
             policy_citations=citations,
             rows=rows,
             auto_approved_count=auto_count,
             flagged_count=flagged_count,
-            status="needs_review" if flagged_count > 0 else "completed",
+            status=session_status,
             stage_latencies_ms=latencies,
             token_usage=total_tokens,
             estimated_cost_usd=est_cost,
         )
         t_db = time.perf_counter()
-        db.save_reconciliation(result)
+        db.save_reconciliation(result, extraction=extraction)
         latencies["db_ms"] = round((time.perf_counter() - t_db) * 1000, 1)
 
         logger.info(
@@ -606,6 +748,178 @@ class ReconciliationService:
             })
         )
         return result
+
+    async def add_evidence(
+        self,
+        session_id: str,
+        audio_bytes: Optional[bytes] = None,
+        audio_filename: str = "voice.wav",
+        follow_up_text: str = "",
+        idempotency_key: Optional[str] = None,
+    ) -> ReconciliationResult:
+        """
+        Attach late-arriving voice note and/or follow-up text to an existing session
+        and re-run cross-modal linking + deterministic rules without re-running Vision.
+        Protected by per-session asyncio.Lock, SHA-256/Idempotency-Key deduplication,
+        and optimistic version locking in SQLite.
+        """
+        async with self._get_session_lock(session_id):
+            existing = db.get_reconciliation(session_id)
+            if not existing:
+                raise KeyError(f"Reconciliation session '{session_id}' not found.")
+            if existing.status == "committed":
+                raise ValueError("ALREADY_COMMITTED: Cannot add evidence to a committed GRN session.")
+
+            content_hash = hashlib.sha256(
+                (audio_bytes or b"") + b"|" + follow_up_text.strip().encode("utf-8")
+            ).hexdigest()
+            idem_key = (idempotency_key or "").strip() or content_hash
+
+            if db.has_evidence_submission(session_id, idem_key):
+                logger.info(
+                    json.dumps({
+                        "session_id": session_id,
+                        "event": "evidence_duplicate_skipped",
+                        "idempotency_key": idem_key,
+                    })
+                )
+                return existing
+
+            extraction = db.get_extraction(session_id)
+            if not extraction or not extraction.items:
+                raise ValueError("NO_EXTRACTION: Session has no saved delivery-note extraction.")
+
+            expected_version = existing.version
+            t_start = time.perf_counter()
+            latencies: Dict[str, float] = {"vision_ms": 0.0}
+            asr_timeout_reason: Optional[str] = None
+            retry_budget = {"used": 0, "max": MAX_TOTAL_RETRIES_PER_REQUEST}
+
+            async def _timed_asr() -> Tuple[str, Optional[float]]:
+                nonlocal asr_timeout_reason
+                if not audio_bytes:
+                    latencies["asr_ms"] = 0.0
+                    return "", None
+                t0 = time.perf_counter()
+
+                def _make_asr_coro():
+                    buf = io.BytesIO(audio_bytes)
+                    buf.name = audio_filename
+                    return voice_service.atranscribe_audio(buf)
+
+                try:
+                    res = await asyncio.wait_for(
+                        _call_with_retry(_make_asr_coro, retry_budget=retry_budget),
+                        timeout=settings.ASR_TIMEOUT_SECONDS,
+                    )
+                except (asyncio.TimeoutError, *TRANSIENT_OPENAI_ERRORS) as exc:
+                    latencies["asr_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+                    asr_timeout_reason = (
+                        f"Voice transcription failed ({type(exc).__name__}); supervisor review required"
+                    )
+                    return "", None
+                latencies["asr_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+                return res
+
+            combined_followup = "\n".join(
+                p for p in [existing.follow_up_text or "", follow_up_text.strip()] if p
+            ).strip()
+
+            async def _timed_rag():
+                t0 = time.perf_counter()
+                query = f"supplier revised unit price memo tolerance damaged pallet {combined_followup}"
+                res = await self._retrieve_policy_context(query)
+                latencies["rag_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+                return res
+
+            (new_transcript, global_acoustic_conf), (policy_text, citations) = await asyncio.gather(
+                _timed_asr(), _timed_rag()
+            )
+
+            prev_transcript = existing.transcript or ""
+            if prev_transcript.startswith("[ASR TIMEOUT]"):
+                prev_transcript = ""
+            combined_transcript = "\n".join(
+                p for p in [prev_transcript, new_transcript.strip()] if p
+            ).strip()
+
+            t_link = time.perf_counter()
+            try:
+                plan, link_tokens = await asyncio.wait_for(
+                    _call_with_retry(
+                        lambda: self._link_and_disambiguate(
+                            extraction, combined_transcript, combined_followup, policy_text
+                        ),
+                        retry_budget=retry_budget,
+                    ),
+                    timeout=settings.RECONCILIATION_TIMEOUT_SECONDS,
+                )
+            except asyncio.TimeoutError as exc:
+                raise TimeoutError(
+                    f"Cross-modal linking timed out after {settings.RECONCILIATION_TIMEOUT_SECONDS}s"
+                ) from exc
+            latencies["reconciliation_ms"] = round((time.perf_counter() - t_link) * 1000, 1)
+
+            if asr_timeout_reason:
+                plan.approve_unmentioned_rows = False
+
+            policy_prices = load_structured_price_records()
+            policy_prices.update(parse_policy_prices(policy_text))
+            pallet_fee = parse_pallet_deduction_qar(policy_text)
+            rows = apply_reconciliation_rules(
+                extraction=extraction,
+                plan=plan,
+                policy_prices=policy_prices,
+                global_acoustic_confidence=global_acoustic_conf,
+                transcript=combined_transcript,
+                pallet_deduction_qar=pallet_fee,
+            )
+            if asr_timeout_reason:
+                for row in rows:
+                    row.status = "flagged_for_review"
+                    if asr_timeout_reason not in row.flag_reasons:
+                        row.flag_reasons.append(asr_timeout_reason)
+
+            latencies["total_ms"] = round((time.perf_counter() - t_start) * 1000, 1)
+            est_cost = round(
+                (link_tokens.prompt_tokens / 1_000_000) * GPT4O_INPUT_COST_PER_1M
+                + (link_tokens.completion_tokens / 1_000_000) * GPT4O_OUTPUT_COST_PER_1M,
+                5,
+            )
+            auto_count = sum(1 for r in rows if r.status == "auto_approved")
+            flagged_count = sum(1 for r in rows if r.status == "flagged_for_review")
+
+            result = ReconciliationResult(
+                session_id=session_id,
+                version=expected_version,
+                vendor_name=extraction.vendor_name,
+                document_number=extraction.document_number,
+                currency=extraction.currency,
+                transcript=combined_transcript or (f"[ASR TIMEOUT] {asr_timeout_reason}" if asr_timeout_reason else None),
+                follow_up_text=combined_followup or None,
+                policy_citations=citations,
+                rows=rows,
+                auto_approved_count=auto_count,
+                flagged_count=flagged_count,
+                status="needs_review" if flagged_count > 0 else "completed",
+                stage_latencies_ms=latencies,
+                token_usage=link_tokens,
+                estimated_cost_usd=est_cost,
+            )
+            db.save_reconciliation(result, extraction=extraction, expected_version=expected_version)
+            db.record_evidence_submission(session_id, idem_key, content_hash)
+            logger.info(
+                json.dumps({
+                    "session_id": session_id,
+                    "event": "evidence_added",
+                    "version": result.version,
+                    "latencies_ms": latencies,
+                    "auto_approved": auto_count,
+                    "flagged": flagged_count,
+                    "status": result.status,
+                })
+            )
+            return result
 
 
 reconciliation_service = ReconciliationService()

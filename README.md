@@ -2,7 +2,7 @@
 
 An AI-powered **Delivery Note & Commercial Invoice Reconciliation Engine** designed for trade, contracting, and logistics workflows where field updates arrive asynchronously across **crooked/low-light Delivery Note photos**, **noisy, code-switched voice notes**, and **follow-up text messages**.
 
-Instead of letting an LLM make final financial decisions, OmniAssist AI combines **parallel multimodal extraction** (`gpt-4o` Vision + `whisper-1` ASR + preloaded `FAISS` RAG) with **deterministic business rules**, **fail-safe confidence routing**, and a **1-click Supervisor Workbench** backed by an immutable SQLite audit trail.
+Instead of letting an LLM make final financial decisions, OmniAssist AI combines **parallel multimodal extraction** (`gpt-4o` Vision + `whisper-1` ASR + preloaded `FAISS` RAG) with **deterministic business rules**, **fail-safe confidence routing**, **persistent incremental sessions**, and a **1-click Supervisor Workbench** backed by an **HMAC-SHA256 tamper-evident audit chain**.
 
 ---
 
@@ -12,38 +12,40 @@ Instead of letting an LLM make final financial decisions, OmniAssist AI combines
   [Delivery Note Photo] + [Voice Note (WAV/MP3)] + [Follow-up Text]
                                 │
                                 ▼
-               ┌─────────────────────────────────┐
-               │   FastAPI Async API (api/main)  │
-               │   - Lifespan FAISS Preload      │
-               │   - MIME/Size Validation        │
-               └────────────────┬────────────────┘
-                                │  asyncio.gather()
+        ┌───────────────────────────────────────────────┐
+        │         FastAPI Async API (api/main)          │
+        │  - Lifespan FAISS Preload + Hot Refresh       │
+        │  - Sync (/reconcile) & Async 202 (/async)     │
+        │  - Incremental Evidence (/evidence + IdemKey) │
+        └───────────────────────┬───────────────────────┘
+                                │  asyncio.gather() + wait_for() + retries
           ┌─────────────────────┼─────────────────────┐
           ▼                     ▼                     ▼
   [Vision Parser]         [Domain ASR]        [Policy & Price RAG]
   gpt-4o Structured       whisper-1 +         Preloaded FAISS +
-  Outputs -> Row JSON     procurement prompt  structured SKU records
+  Outputs -> Row JSON     fail-safe timeout   structured SKU records
           └─────────────────────┼─────────────────────┘
                                 ▼
-               ┌─────────────────────────────────┐
-               │  Cross-Modal Entity Linking     │
-               │  - Links speech/text -> row_id  │
-               │  - No-guess ambiguity guard     │
-               └────────────────┬────────────────┘
+        ┌───────────────────────────────────────────────┐
+        │         Cross-Modal Entity Linking            │
+        │  - Links speech/text -> exact row_id          │
+        │  - No-guess ambiguity & reference_ambiguous   │
+        └───────────────────────┬───────────────────────┘
                                 ▼
-               ┌─────────────────────────────────┐
-               │  Deterministic Rules & Router   │
-               │  - Exact shortage/over-delivery │
-               │  - Damaged units vs. pallets    │
-               │  - ±2% price variance check     │
-               └────────────────┬────────────────┘
+        ┌───────────────────────────────────────────────┐
+        │       Deterministic Rules & Priority Router   │
+        │  - Exact shortage / over-delivery checks      │
+        │  - Damaged units vs. contractual pallets      │
+        │  - ±2% price variance & HIGH/MEDIUM/LOW flag  │
+        └───────────────────────┬───────────────────────┘
                                 │
               ┌─────────────────┴─────────────────┐
               ▼                                   ▼
      [auto_approved]                    [flagged_for_review]
      Clean, verified rows               Supervisor Workbench (UI)
                                         - Inline edit / [13, 30] pills
-                                        - 1-Click GRN Commit + audit_logs
+                                        - Optimistic version lock (409)
+                                        - HMAC-SHA256 audit_logs + GRN
                                         - Gated supplier discrepancy email
 ```
 
@@ -52,10 +54,11 @@ Instead of letting an LLM make final financial decisions, OmniAssist AI combines
 ## Key Engineering Features
 
 - **Document vs. Site Quantity Separation:** Distinguishes `ordered_qty`, `document_received_qty`, `received_qty` (site/voice-reported), and `accepted_qty`.
-- **Fail-Safe Ambiguity & Missing-Evidence Guard:** Unresolved spoken quantities (`quantity_mentioned=True, received_qty=None`) or candidate ambiguities (e.g. `[13, 30]`) never fall back to the supplier's document quantity and block GRN commit (`400 UNRESOLVED_EXCEPTION`) until resolved by a supervisor.
-- **Damaged Units vs. Damaged Pallets:** Deducts `damaged_units` at the item's `reconciled_unit_price` (`accepted_qty = received_qty - damaged_units`) and applies contractual pallet deductions separately (requiring an explicit policy rate and `QAR` currency).
-- **Human-in-the-Loop & Audit Trail:** Enforces `X-Supervisor-Key` auth (when `SUPERVISOR_API_KEY` is configured), prevents duplicate GRN commits (`409 Conflict`), and logs every human override and GRN commit in `audit_logs`.
-- **Observability:** Per-stage latency (`vision_ms`, `asr_ms`, `rag_ms`, `reconciliation_ms`), token usage, GPT-4o cost, pending human reviews, auto-approval rate, and human override rate via `GET /api/metrics`.
+- **Fail-Safe Ambiguity & Missing-Evidence Guard:** Unresolved spoken quantities (`quantity_mentioned=True, received_qty=None`), candidate ambiguities (`[13, 30]`), or `reference_ambiguous=True` never fall back to the supplier's document quantity and block GRN commit (`400 UNRESOLVED_EXCEPTION`) until resolved by a supervisor.
+- **Persistent Incremental Sessions & Idempotency:** Saved Vision extractions allow late-arriving voice notes or follow-up texts via `POST /api/reconcile/{session_id}/evidence` **without re-running Vision**, protected by `Idempotency-Key` / SHA-256 deduplication, per-session `asyncio.Lock`, and optimistic `version` locking (`409 SESSION_CONFLICT`).
+- **API Resilience & Non-Blocking Jobs:** Per-service `asyncio.wait_for` timeouts, exponential-backoff retries with a shared per-request retry budget (`max=3`), graceful ASR timeout/error degradation (preserving Vision rows), and `POST /api/reconcile/async` (`202 Accepted` + `GET /api/jobs/{job_id}`).
+- **Tamper-Evident Audit Chain & Security:** SQLite WAL mode, `X-Supervisor-Key` auth on `/approve` and `/api/admin/refresh-index`, `409` duplicate GRN prevention, and HMAC-SHA256 signed `audit_logs` verifiable via `GET /api/reconcile/{session_id}/audit/verify`.
+- **Observability:** Per-stage latencies, token usage, GPT-4o cost, pending human reviews, auto-approval rate, human override rate, and `avg_review_time_seconds` via `GET /api/metrics`.
 
 ---
 
@@ -88,10 +91,11 @@ Evaluated with `python -m tests.eval_reconciliation` (`sample_size = 8`, `prompt
    ```
 
 2. **Configure Environment**
-   Copy `.env.example` to `.env` and set:
+   Copy `.env.example` to `.env` and configure:
    - `OPENAI_API_KEY` (required)
-   - `SUPERVISOR_API_KEY` (optional; enforces `X-Supervisor-Key` on `/approve` when set)
-   - `ALLOWED_ORIGINS` (optional; defaults to `http://localhost:8000,http://127.0.0.1:8000`)
+   - `SUPERVISOR_API_KEY` (recommended; enforces `X-Supervisor-Key` on `/approve` and `/api/admin/refresh-index`)
+   - `AUDIT_SIGNING_SECRET` (recommended; enables HMAC-SHA256 signing on `audit_logs`)
+   - `ALLOWED_ORIGINS` (defaults to `http://localhost:8000,http://127.0.0.1:8000`)
    - `SMTP_SERVER`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (optional; for gated supplier discrepancy emails)
 
 3. **Ingest Procurement Knowledge Base into FAISS**
@@ -111,12 +115,17 @@ Evaluated with `python -m tests.eval_reconciliation` (`sample_size = 8`, `prompt
 
 | Method & Path | Purpose |
 | :--- | :--- |
-| `POST /api/reconcile` | Submit Delivery Note image + optional voice note + optional follow-up text |
+| `POST /api/reconcile` | Submit Delivery Note image + optional voice note + optional follow-up text (`require_voice` supported) |
+| `POST /api/reconcile/async` | Non-blocking upload returning `202 Accepted` + `job_id` |
+| `GET /api/jobs/{job_id}` | Poll async job status (`queued` → `processing` → `completed` / `failed`) |
+| `POST /api/reconcile/{session_id}/evidence` | Attach late voice/text to an existing session without re-running Vision (`Idempotency-Key` supported) |
 | `GET /api/reconcile` | List recent reconciliation sessions and GRN statuses |
-| `GET /api/reconcile/{session_id}` | Fetch full row-level reconciliation state for a session |
-| `POST /api/reconcile/{session_id}/approve` | Apply supervisor overrides, commit GRN, and optionally send gated email |
-| `GET /api/reconcile/{session_id}/audit` | View immutable `audit_logs` for a session |
-| `GET /api/metrics` | Live telemetry summary (deliveries, pending reviews, rates, latency, cost) |
+| `GET /api/reconcile/{session_id}` | Fetch full row-level reconciliation state (`version`, `priority`, `flag_reasons`) |
+| `POST /api/reconcile/{session_id}/approve` | Apply supervisor overrides, commit GRN, and optionally send gated email (`X-Supervisor-Key`) |
+| `GET /api/reconcile/{session_id}/audit` | View tamper-evident `audit_logs` for a session |
+| `GET /api/reconcile/{session_id}/audit/verify` | Verify SHA-256 / HMAC-SHA256 audit hash-chain integrity |
+| `POST /api/admin/refresh-index` | Hot-reload FAISS index from disk without restarting (`X-Supervisor-Key`) |
+| `GET /api/metrics` | Live telemetry summary (deliveries, pending reviews, rates, latency, `avg_review_time_seconds`, cost) |
 | `GET /api/health` | Health check |
 
 ---
@@ -127,7 +136,7 @@ Evaluated with `python -m tests.eval_reconciliation` (`sample_size = 8`, `prompt
   ```bash
   python -m pytest -v
   ```
-  *(11 tests covering price parsing, missing/unresolved evidence, fail-safe defaults, shortage & damage rules, SQLite persistence/audit logs, API validation/auth, and FAISS preload failure handling.)*
+  *(21 tests covering price parsing, missing/unresolved evidence, fail-safe defaults, shortage & damage rules, SQLite WAL + HMAC audit chain, optimistic version conflicts, duplicate idempotency, concurrent serialization, retry budget, ASR timeout fallback, incremental sessions, async jobs, and FAISS preload failure handling.)*
 
 - **Run the 8-scenario evaluation (or ablation comparison):**
   ```bash

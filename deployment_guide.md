@@ -1,16 +1,16 @@
 # Deployment Guide — Docker & Render
 
-Follow these steps to deploy **OmniAssist AI (Cross-Modal Procurement Reconciliation Engine)** using Docker on Render or any container host.
+Follow these steps to deploy **OmniAssist AI (Cross-Modal Procurement Reconciliation Engine)** using Docker on Render or any container host. *(You do **not** need Docker Desktop installed locally to deploy on Render—Render builds your `Dockerfile` in the cloud directly from GitHub.)*
 
 ---
 
 ## Prerequisites
-1. **FAISS Index Built Locally (or during CI):**
-   The `Dockerfile` copies `data/` and `chroma_db/` into `/app` and preloads `chroma_db/index.faiss` on startup via FastAPI `lifespan`. Ensure you have run:
+1. **FAISS Index Built & Included:**
+   [Dockerfile](file:///c:/Users/asus/.gemini/antigravity/scratch/OmniAssistAI/Dockerfile) copies `api/`, `frontend/`, `data/`, and `chroma_db/` into `/app` and preloads `chroma_db/index.faiss` on startup via FastAPI `lifespan`. Ensure you have run:
    ```bash
    python -m api.services.ingest
    ```
-   and committed/included `chroma_db/index.faiss` and `chroma_db/index.pkl`.
+   and pushed `chroma_db/index.faiss` and `chroma_db/index.pkl` to GitHub.
 2. **GitHub Repository & Render Account** ([render.com](https://render.com/)).
 
 ---
@@ -27,7 +27,7 @@ git push origin main
 ## Step 2: Create Web Service on Render
 1. Log in to your Render dashboard → **New +** → **Web Service**.
 2. Connect your GitHub repository.
-3. **Runtime:** `Docker` (uses [Dockerfile](file:///c:/Users/asus/.gemini/antigravity/scratch/OmniAssistAI/Dockerfile), which runs `uvicorn api.main:app --host 0.0.0.0 --port ${PORT}`).
+3. **Language / Runtime:** `Docker` (Render automatically uses [Dockerfile](file:///c:/Users/asus/.gemini/antigravity/scratch/OmniAssistAI/Dockerfile), which runs `uvicorn api.main:app --host 0.0.0.0 --port ${PORT}`).
 
 ---
 
@@ -38,17 +38,21 @@ Add the following environment variables in Render (or your container host):
 | :--- | :---: | :--- |
 | `OPENAI_API_KEY` | Yes | `sk-...` (Used for `gpt-4o`, `whisper-1`, and `OpenAIEmbeddings`) |
 | `ALLOWED_ORIGINS` | Recommended | Comma-separated origins, e.g. `https://your-app.onrender.com` |
-| `SUPERVISOR_API_KEY` | Recommended | Secret key required in `X-Supervisor-Key` header for `/approve` |
+| `SUPERVISOR_API_KEY` | Recommended | Secret key required in `X-Supervisor-Key` header for `/approve` and `/api/admin/refresh-index` |
+| `AUDIT_SIGNING_SECRET` | Recommended | Secret key for HMAC-SHA256 signing of `audit_logs` |
 | `DB_PATH` | Optional | SQLite path (defaults to `omniassist.db`; mount a persistent disk if needed) |
-| `SMTP_SERVER` | Optional | e.g. `smtp.gmail.com` (for gated supplier discrepancy emails) |
-| `SMTP_PORT` | Optional | e.g. `587` |
-| `SMTP_USERNAME` | Optional | Sender email address |
-| `SMTP_PASSWORD` | Optional | SMTP app password |
+| `VISION_TIMEOUT_SECONDS` | Optional | Vision API timeout in seconds (default `20.0`) |
+| `ASR_TIMEOUT_SECONDS` | Optional | Whisper ASR timeout in seconds (default `15.0`; fails safe on timeout) |
+| `RECONCILIATION_TIMEOUT_SECONDS` | Optional | Stage 2 linking timeout in seconds (default `15.0`) |
+| `SMTP_SERVER` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | Optional | SMTP settings for gated supplier discrepancy emails |
 
 ---
 
 ## Step 4: Deploy & Verify
-1. Click **Create Web Service** and wait for the Docker build & startup (`faiss_preloaded` will appear in startup logs).
-2. Verify health: `GET https://<your-app>.onrender.com/api/health` → `{"status": "healthy"}`.
-3. Open `https://<your-app>.onrender.com/` to access the **Supervisor Reconciliation Workbench**.
-4. Check live telemetry: `GET https://<your-app>.onrender.com/api/metrics`.
+1. Under **Advanced** → set **Health Check Path:** `/api/health`.
+2. Click **Create Web Service** and wait for startup (`faiss_preloaded` will appear in logs).
+3. Verify endpoints:
+   - `GET https://<your-app>.onrender.com/api/health` → `{"status": "healthy"}`
+   - `GET https://<your-app>.onrender.com/` → **Supervisor Reconciliation Workbench**
+   - `GET https://<your-app>.onrender.com/api/metrics` → Live telemetry & `avg_review_time_seconds`
+   - `GET https://<your-app>.onrender.com/docs` → Interactive OpenAPI docs (including `/api/reconcile/async`, `/api/reconcile/{session_id}/evidence`, and `/api/reconcile/{session_id}/audit/verify`)

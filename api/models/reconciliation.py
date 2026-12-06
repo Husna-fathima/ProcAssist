@@ -36,6 +36,10 @@ class VoiceMutation(BaseModel):
         False,
         description="True when the speaker attempted to report or change the received quantity.",
     )
+    reference_ambiguous: bool = Field(
+        False,
+        description="True when the spoken/text item reference could match multiple rows on the delivery note.",
+    )
     received_qty: Optional[float] = Field(
         None, ge=0.0,
         description=(
@@ -98,6 +102,7 @@ class ReconciledRow(BaseModel):
     acoustic_confidence: Optional[float] = None
     overall_confidence: float = 1.0
     status: Literal["auto_approved", "flagged_for_review", "human_approved"] = "auto_approved"
+    priority: Literal["HIGH", "MEDIUM", "LOW"] = "LOW"
     flag_reasons: List[str] = Field(default_factory=list)
     notes: Optional[str] = None
 
@@ -111,6 +116,7 @@ class TokenUsage(BaseModel):
 class ReconciliationResult(BaseModel):
     """Full response returned by /api/reconcile and /api/reconcile/{session_id}."""
     session_id: str
+    version: int = 1
     vendor_name: Optional[str] = None
     document_number: Optional[str] = None
     currency: str = "QAR"
@@ -120,7 +126,7 @@ class ReconciliationResult(BaseModel):
     rows: List[ReconciledRow] = Field(default_factory=list)
     auto_approved_count: int = 0
     flagged_count: int = 0
-    status: Literal["completed", "needs_review", "committed"] = "needs_review"
+    status: Literal["awaiting_evidence", "completed", "needs_review", "committed"] = "needs_review"
     stage_latencies_ms: Dict[str, float] = Field(default_factory=dict)
     token_usage: TokenUsage = Field(default_factory=TokenUsage)
     estimated_cost_usd: float = 0.0

@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     # Security & CORS
     ALLOWED_ORIGINS: str = os.getenv("ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
     SUPERVISOR_API_KEY: str = os.getenv("SUPERVISOR_API_KEY", "")
+    AUDIT_SIGNING_SECRET: str = os.getenv("AUDIT_SIGNING_SECRET", "")
+
+    # Per-service API Timeouts (seconds)
+    VISION_TIMEOUT_SECONDS: float = float(os.getenv("VISION_TIMEOUT_SECONDS", "20.0"))
+    ASR_TIMEOUT_SECONDS: float = float(os.getenv("ASR_TIMEOUT_SECONDS", "15.0"))
+    RECONCILIATION_TIMEOUT_SECONDS: float = float(os.getenv("RECONCILIATION_TIMEOUT_SECONDS", "15.0"))
 
     # SMTP Configuration
     SMTP_SERVER: str = os.getenv("SMTP_SERVER", "smtp.gmail.com")

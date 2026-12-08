@@ -29,6 +29,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run unit tests (offline / mocked)
+        env:
+          OPENAI_API_KEY: sk-test-ci-placeholder
         run: pytest tests/test_reconciliation.py -v
 
   docker-build:
